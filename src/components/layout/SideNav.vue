@@ -206,7 +206,7 @@
         <button @click="closeFlyout(); emit('navigate', 'account')" class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-ditto-text hover:bg-ditto-light-grey transition-colors text-left">
           <img src="/img/nav-settings.svg" alt="" class="w-4 h-4 opacity-60" /> Your Account
         </button>
-        <button class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-ditto-text hover:bg-ditto-light-grey transition-colors text-left">
+        <button @click="closeFlyout(); emit('navigate', 'orders')" class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-ditto-text hover:bg-ditto-light-grey transition-colors text-left">
           <img src="/img/nav-clock-history.svg" alt="" class="w-4 h-4 opacity-60" /> Order History
         </button>
         <button class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-ditto-text hover:bg-ditto-light-grey transition-colors text-left">

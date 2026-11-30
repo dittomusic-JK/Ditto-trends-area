@@ -330,7 +330,7 @@
             <svg class="w-4 h-4 opacity-60 text-ditto-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2z"/></svg>
             Subscription
           </button>
-          <button class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-ditto-text hover:bg-ditto-light-grey transition-colors text-left">
+          <button @click="showAvatarMenu = false; emit('navigate', 'orders')" class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-ditto-text hover:bg-ditto-light-grey transition-colors text-left">
             <img src="/img/nav-clock-history.svg" alt="" class="w-4 h-4 opacity-60" />
             Order History
           </button>

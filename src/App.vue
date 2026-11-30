@@ -168,6 +168,12 @@
       <AccountView @navigate="handleNavbarNavigate($event as AppSection)" />
     </div>
 
+    <!-- Order History Section -->
+    <div v-if="appSection === 'orders'" class="relative px-4 py-4 sm:px-6 sm:py-6 lg:px-16 lg:py-8 w-full max-w-full box-border">
+      <GlobalSearch />
+      <OrderHistoryView @navigate="handleNavbarNavigate($event as AppSection)" />
+    </div>
+
     <!-- Subscription Section -->
     <div v-if="appSection === 'subscriptions'" class="relative px-4 py-4 sm:px-6 sm:py-6 lg:px-16 lg:py-8 w-full max-w-full box-border">
       <GlobalSearch />
@@ -248,6 +254,7 @@ import { videoAnalyticsData } from './data/videoAnalyticsMockData'
 import type { VideoRelease } from './data/videoMockData'
 import SubscriptionView from './views/account/SubscriptionView.vue'
 import AccountView from './views/account/AccountView.vue'
+import OrderHistoryView from './views/orders/OrderHistoryView.vue'
 
 // Pattern Library (internal style guide)
 import PatternLibraryView from './views/patterns/PatternLibraryView.vue'
