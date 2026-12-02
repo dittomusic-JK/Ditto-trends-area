@@ -203,6 +203,10 @@
 .dark .text-gray-400 { color: #7e7e93; }
 .dark .text-gray-300 { color: #585870; }
 .dark .ring-white { --tw-ring-color: #16161d; }
+/* Shadow tile: the soft navy shadow can't be seen on a dark page and the tile
+   fill matches the page, so dark mode outlines the tile instead. */
+.dark [class*="shadow-[0_2px_14px_rgba(16,31,60,0.08)]"] { box-shadow: 0 0 0 1px #2e2e3a; }
+.dark [class*="shadow-[0_2px_14px_rgba(16,31,60,0.08)]"][class*="hover:shadow-"]:hover { box-shadow: 0 0 0 1px #4a4a5c, 0 12px 32px rgba(95, 31, 255, 0.18); }
 
 /* Side-nav exploration: the rail already indents the content, so the main
    page containers drop from 64px to 32px gutters to line their headers up

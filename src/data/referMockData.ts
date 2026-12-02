@@ -11,7 +11,7 @@ export type ReferralStatus =
 
 export interface Referral {
   id: string
-  name: string
+  /** Masked before it reaches the referrer. The friend's name is never shared. */
   email: string
   /** Friend's sign-up date */
   date: string
@@ -31,7 +31,7 @@ export interface ReferProfile {
   referrals: Referral[]
 }
 
-export type ReferDemoState = 'new' | 'progress' | 'power'
+export type ReferDemoState = 'free' | 'new' | 'progress' | 'power'
 
 export const REWARD_PER_REFERRAL = 10
 export const FRIEND_DISCOUNT_PERCENT = 40
@@ -40,10 +40,12 @@ export const HOLDING_PERIOD_LABEL = '1 month'
 const code = 'k7x2qd' // randomly assigned — codes aren't chosen or editable
 const link = `dittomusic.com/r/${code}`
 
-const r = (id: string, name: string, email: string, date: string, status: ReferralStatus, depositOn?: string): Referral =>
-  ({ id, name, email, date, status, depositOn })
+const r = (id: string, email: string, date: string, status: ReferralStatus, depositOn?: string): Referral =>
+  ({ id, email, date, status, depositOn })
 
 export const referDemoStates: Record<ReferDemoState, ReferProfile> = {
+  // No paid plan: can see the programme but has no link until they upgrade
+  free: { code, link, totalEarned: 0, pending: 0, referrals: [] },
   new: { code, link, totalEarned: 0, pending: 0, referrals: [] },
 
   progress: {
@@ -52,11 +54,11 @@ export const referDemoStates: Record<ReferDemoState, ReferProfile> = {
     totalEarned: 20,
     pending: 20,
     referrals: [
-      r('r6', 'Amara Okafor', 'am***@gmail.com', '28 Aug 2026', 'joined'),
-      r('r5', 'Callum Reid', 'ca***@outlook.com', '20 Aug 2026', 'pending', '20 Sep 2026'),
-      r('r4', 'Jess Whitfield', 'je***@gmail.com', '11 Aug 2026', 'pending', '11 Sep 2026'),
-      r('r3', 'Theo Marsh', 'th***@icloud.com', '28 Jun 2026', 'paid'),
-      r('r2', 'Nadia Silva', 'na***@gmail.com', '14 Jun 2026', 'paid'),
+      r('r6', 'am***@gmail.com', '28 Aug 2026', 'joined'),
+      r('r5', 'ca***@outlook.com', '20 Aug 2026', 'pending', '20 Sep 2026'),
+      r('r4', 'je***@gmail.com', '11 Aug 2026', 'pending', '11 Sep 2026'),
+      r('r3', 'th***@icloud.com', '28 Jun 2026', 'paid'),
+      r('r2', 'na***@gmail.com', '14 Jun 2026', 'paid'),
     ],
   },
 
@@ -66,18 +68,18 @@ export const referDemoStates: Record<ReferDemoState, ReferProfile> = {
     totalEarned: 90,
     pending: 30,
     referrals: [
-      r('p12', 'Ryan Doyle', 'ry***@gmail.com', '3 Sep 2026', 'joined'),
-      r('p11', 'Priya Anand', 'pr***@outlook.com', '30 Aug 2026', 'pending', '30 Sep 2026'),
-      r('p10', 'Marcus Bell', 'ma***@gmail.com', '24 Aug 2026', 'pending', '24 Sep 2026'),
-      r('p9', 'Sofia Reyes', 'so***@icloud.com', '15 Aug 2026', 'pending', '15 Sep 2026'),
-      r('p8', 'Callum Reid', 'ca***@outlook.com', '22 Jul 2026', 'paid'),
-      r('p7', 'Amara Okafor', 'am***@gmail.com', '10 Jul 2026', 'paid'),
-      r('p6', 'Jess Whitfield', 'je***@gmail.com', '27 Jun 2026', 'paid'),
-      r('p5', 'Theo Marsh', 'th***@icloud.com', '15 Jun 2026', 'paid'),
-      r('p4', 'Nadia Silva', 'na***@gmail.com', '2 Jun 2026', 'paid'),
-      r('p3', 'Leon Baptiste', 'le***@gmail.com', '21 May 2026', 'paid'),
-      r('p2', 'Hana Yusuf', 'ha***@outlook.com', '9 May 2026', 'paid'),
-      r('p1', 'Owen Clarke', 'ow***@gmail.com', '26 Apr 2026', 'paid'),
+      r('p12', 'ry***@gmail.com', '3 Sep 2026', 'joined'),
+      r('p11', 'pr***@outlook.com', '30 Aug 2026', 'pending', '30 Sep 2026'),
+      r('p10', 'ma***@gmail.com', '24 Aug 2026', 'pending', '24 Sep 2026'),
+      r('p9', 'so***@icloud.com', '15 Aug 2026', 'pending', '15 Sep 2026'),
+      r('p8', 'ca***@outlook.com', '22 Jul 2026', 'paid'),
+      r('p7', 'am***@gmail.com', '10 Jul 2026', 'paid'),
+      r('p6', 'je***@gmail.com', '27 Jun 2026', 'paid'),
+      r('p5', 'th***@icloud.com', '15 Jun 2026', 'paid'),
+      r('p4', 'na***@gmail.com', '2 Jun 2026', 'paid'),
+      r('p3', 'le***@gmail.com', '21 May 2026', 'paid'),
+      r('p2', 'ha***@outlook.com', '9 May 2026', 'paid'),
+      r('p1', 'ow***@gmail.com', '26 Apr 2026', 'paid'),
     ],
   },
 }

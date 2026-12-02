@@ -6,12 +6,22 @@
         <img src="/img/products/refer-a-friend.svg" alt="" class="h-8 sm:h-10 lg:h-12 w-auto inline-block align-middle mr-2 sm:mr-3 -mt-1" />Refer a <span class="text-ditto-purple">Friend</span>
       </h1>
       <p class="text-sm sm:text-base text-ditto-subtext max-w-xl">
-        ${{ REWARD_PER_REFERRAL }} cash for you, {{ FRIEND_DISCOUNT_PERCENT }}% off Pro for them — every time a friend joins. No limit on how many.
+        ${{ REWARD_PER_REFERRAL }} cash for you, {{ FRIEND_DISCOUNT_PERCENT }}% off Pro for them, every time a friend joins. No limit on how many.
       </p>
     </div>
 
+    <!-- No paid plan: the page stays visible and sells the programme, the link is held back -->
+    <div v-if="isFreePlan" class="bg-white rounded-2xl border border-gray-200 p-6 sm:p-8 mb-14 lg:mb-16 flex flex-col sm:flex-row sm:items-center gap-5">
+      <img src="/img/suite/perks.svg" alt="" class="w-12 h-12 flex-shrink-0" />
+      <div class="flex-1 min-w-0">
+        <h3 class="font-satoshi font-black tracking-[-0.03em] text-lg text-ditto-text">Refer a Friend comes with any paid plan</h3>
+        <p class="text-sm text-ditto-subtext mt-1 max-w-xl">Upgrade to get your own link. You'll earn ${{ REWARD_PER_REFERRAL }} cash for every friend who joins, and they get {{ FRIEND_DISCOUNT_PERCENT }}% off Ditto Pro.</p>
+      </div>
+      <button @click="emit('open-subscriptions')" class="flex-shrink-0 px-6 py-3 text-sm font-semibold rounded-full text-white btn-pop-purple hover:opacity-90 transition-opacity">View plans</button>
+    </div>
+
     <!-- Earnings + share link -->
-    <div class="grid grid-cols-1 lg:grid-cols-[1.1fr_1fr] gap-6 mb-14 lg:mb-16">
+    <div v-else class="grid grid-cols-1 lg:grid-cols-[1.1fr_1fr] gap-6 mb-14 lg:mb-16">
       <!-- Earnings card -->
       <div class="relative overflow-hidden rounded-3xl p-7 sm:p-8 flex flex-col text-white shadow-[0_10px_30px_rgba(58,18,168,0.25)] refer-hero-card">
         <span class="absolute -top-24 -right-20 w-72 h-72 rounded-full bg-white/10 blur-2xl pointer-events-none"></span>
@@ -31,7 +41,7 @@
             <span class="font-semibold text-white">${{ profile.pending }}</span> on the way
           </span>
         </div>
-        <p class="relative text-xs text-white/60">Every friend counts — there's no limit. Each ${{ REWARD_PER_REFERRAL }} lands {{ HOLDING_PERIOD_LABEL }} after they subscribe.</p>
+        <p class="relative text-xs text-white/60">Every friend counts and there's no limit. Each ${{ REWARD_PER_REFERRAL }} lands {{ HOLDING_PERIOD_LABEL }} after they subscribe.</p>
 
         <div class="relative mt-auto pt-6">
           <p v-if="profile.referrals.length === 0" class="text-sm text-white/75">
@@ -113,7 +123,7 @@
     </div>
 
     <!-- Referrals list -->
-    <div class="mb-14 lg:mb-16">
+    <div v-if="!isFreePlan" class="mb-14 lg:mb-16">
       <div class="flex items-baseline justify-between mb-4">
         <h3 class="font-satoshi font-black tracking-[-0.03em] text-lg lg:text-xl text-ditto-text">Your referrals</h3>
         <span v-if="profile.referrals.length" class="text-sm text-ditto-subtext">{{ profile.referrals.length }} total</span>
@@ -131,7 +141,7 @@
         </span>
         <p class="text-base font-semibold text-ditto-text mb-1">No referrals yet</p>
         <p class="text-sm text-ditto-subtext max-w-sm mx-auto">
-          Share your link with friends who make music. When one of them signs up, you'll see them here — and ${{ REWARD_PER_REFERRAL }} lands in your balance {{ HOLDING_PERIOD_LABEL }} after they subscribe later.
+          Share your link with friends who make music. When one of them signs up, you'll see them here, and ${{ REWARD_PER_REFERRAL }} lands in your balance {{ HOLDING_PERIOD_LABEL }} after they subscribe.
         </p>
       </div>
 
@@ -142,25 +152,22 @@
           :key="referral.id"
           class="flex items-center gap-4 px-4 py-4 hover:bg-ditto-light-grey rounded-2xl transition-colors"
         >
-          <!-- Initials avatar -->
-          <div class="w-10 h-10 rounded-full bg-ditto-purple/10 text-ditto-purple flex items-center justify-center flex-shrink-0 text-sm font-bold">
-            {{ initials(referral.name) }}
+          <!-- Generic avatar: we don't show the friend's name to the referrer -->
+          <div class="w-10 h-10 rounded-full bg-[#efe9ff] text-ditto-purple flex items-center justify-center flex-shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>
           </div>
 
           <div class="flex-1 min-w-0">
-            <p class="text-sm font-medium text-ditto-text truncate">{{ referral.name }}</p>
-            <p class="text-xs text-ditto-subtext truncate">{{ referral.email }} · {{ referral.date }}</p>
+            <p class="text-sm font-medium text-ditto-text truncate">{{ referral.email }}</p>
+            <p class="text-xs text-ditto-subtext truncate">Signed up {{ referral.date }}</p>
+            <!-- Mobile: status sits under the email so the address isn't squeezed -->
+            <StatusPill class="sm:hidden mt-1.5" :variant="statusMeta[referral.status].variant" :label="statusLabel(referral)" />
           </div>
 
           <!-- Status -->
           <div class="flex items-center gap-3 flex-shrink-0">
-            <span
-              class="text-[10px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap"
-              :class="statusMeta[referral.status].pill"
-            >
-              {{ statusLabel(referral) }}
-            </span>
-            <p class="text-base font-semibold w-16 text-right" :class="statusMeta[referral.status].amountClass">
+            <StatusPill class="hidden sm:inline-flex" :variant="statusMeta[referral.status].variant" :label="statusLabel(referral)" />
+            <p class="text-base font-semibold w-12 sm:w-16 text-right" :class="statusMeta[referral.status].amountClass">
               {{ statusMeta[referral.status].amount }}
             </p>
           </div>
@@ -231,6 +238,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import Toast from '../../components/ui/Toast.vue'
+import StatusPill from '../../components/common/StatusPill.vue'
 import {
   referDemoStates,
   REWARD_PER_REFERRAL,
@@ -245,9 +253,10 @@ import { useCountUp } from '../../composables/useCountUp'
 // "View your balance" hands off to Royalties › Payouts
 const emit = defineEmits<{
   (e: 'open-royalties', section: string): void
+  (e: 'open-subscriptions'): void
 }>()
 
-// Demo state: ?refer=new|progress|power, defaulting to mid-programme
+// Demo state: ?refer=free|new|progress|power, defaulting to mid-programme
 const urlParams = new URLSearchParams(window.location.search)
 const paramState = urlParams.get('refer') as ReferDemoState | null
 const demoState = ref<ReferDemoState>(
@@ -255,12 +264,14 @@ const demoState = ref<ReferDemoState>(
 )
 
 const demoStateOptions: { id: ReferDemoState; label: string }[] = [
+  { id: 'free', label: 'No paid plan' },
   { id: 'new', label: 'New' },
   { id: 'progress', label: 'In progress' },
   { id: 'power', label: 'Heavy referrer' },
 ]
 
 const profile = computed(() => referDemoStates[demoState.value])
+const isFreePlan = computed(() => demoState.value === 'free')
 
 // Headline figure counts up on load; switching demo states just snaps
 const countUp = useCountUp(profile.value.totalEarned)
@@ -313,7 +324,7 @@ const shareChannels = computed(() => [
   },
   {
     label: 'Email',
-    href: `mailto:?subject=${encodeURIComponent(`Join me on Ditto Music — ${FRIEND_DISCOUNT_PERCENT}% off Pro`)}&body=${shareText.value}`,
+    href: `mailto:?subject=${encodeURIComponent(`Join me on Ditto Music: ${FRIEND_DISCOUNT_PERCENT}% off Pro`)}&body=${shareText.value}`,
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   },
 ])
@@ -328,7 +339,7 @@ const howItWorks = [
   {
     icon: '/img/suite/add-artist.svg',
     title: 'They sign up and save',
-    body: `Any plan counts — and it's ${FRIEND_DISCOUNT_PERCENT}% off if they pick Ditto Pro.`,
+    body: `Any plan counts, and it's ${FRIEND_DISCOUNT_PERCENT}% off if they pick Ditto Pro.`,
   },
   {
     icon: '/img/suite/Royalties.svg',
@@ -340,11 +351,11 @@ const howItWorks = [
 const faqs = [
   {
     q: 'How much can I earn?',
-    a: `$${REWARD_PER_REFERRAL} in cash for every friend who signs up through your link and buys any Ditto subscription — there's no cap on how many friends you can refer or how much you can earn.`,
+    a: `$${REWARD_PER_REFERRAL} in cash for every friend who signs up through your link and buys any Ditto subscription. There's no cap on how many friends you can refer or how much you can earn.`,
   },
   {
     q: 'What does my friend get?',
-    a: `${FRIEND_DISCOUNT_PERCENT}% off their first year of Ditto Pro when they sign up through your link — applied automatically at checkout. They can choose any plan, but the discount only applies to Pro. Pro is our full distribution plan: unlimited releases, all stores, and every growth tool. See dittomusic.com/pro for the details.`,
+    a: `${FRIEND_DISCOUNT_PERCENT}% off their first year of Ditto Pro when they sign up through your link, applied automatically at checkout. They can choose any plan, but the discount only applies to Pro. Pro is our full distribution plan: unlimited releases, all stores, and every growth tool. See dittomusic.com/pro for the details.`,
   },
   {
     q: 'Who can take part?',
@@ -359,7 +370,7 @@ const faqs = [
     a: 'Friends need to sign up within 30 days of clicking your link. Once they\'ve created their account through it, the referral counts whenever they subscribe.',
   },
   {
-    q: 'My friend signed up without my link — can I still get credit?',
+    q: 'My friend signed up without my link. Can I still get credit?',
     a: 'Unfortunately not. Referrals can only be tracked when the link is used at signup, so we can\'t add them retroactively.',
   },
   {
@@ -368,25 +379,22 @@ const faqs = [
   },
   {
     q: 'Are there any rules?',
-    a: 'Referrals must be genuine new Ditto customers — self-referrals, duplicate accounts and anything that looks like gaming the programme won\'t be rewarded, and a pending reward can be cancelled during the holding period if that\'s what we find.',
+    a: 'Referrals must be genuine new Ditto customers. Self-referrals, duplicate accounts and anything that looks like gaming the programme won\'t be rewarded, and a pending reward can be cancelled during the holding period if that\'s what we find.',
   },
 ]
 
 // ── Referral rows ──
-const initials = (name: string) =>
-  name.split(' ').map(part => part[0]).slice(0, 2).join('').toUpperCase()
-
-const statusMeta: Record<ReferralStatus, { pill: string; amount: string; amountClass: string }> = {
-  paid: { pill: 'bg-success/15 text-success', amount: `+$${REWARD_PER_REFERRAL}`, amountClass: 'text-ditto-text' },
-  pending: { pill: 'bg-info/15 text-info', amount: `+$${REWARD_PER_REFERRAL}`, amountClass: 'text-ditto-subtext' },
-  joined: { pill: 'bg-warning/15 text-warning', amount: '—', amountClass: 'text-ditto-subtext' },
+const statusMeta: Record<ReferralStatus, { variant: 'success' | 'info' | 'warning'; amount: string; amountClass: string }> = {
+  paid: { variant: 'success', amount: `+$${REWARD_PER_REFERRAL}`, amountClass: 'text-ditto-text' },
+  pending: { variant: 'info', amount: `+$${REWARD_PER_REFERRAL}`, amountClass: 'text-ditto-subtext' },
+  joined: { variant: 'warning', amount: '', amountClass: 'text-ditto-subtext' },
 }
 
 const statusLabel = (referral: Referral): string => {
   switch (referral.status) {
     case 'paid': return 'Deposited'
     case 'pending': return `Deposits ${referral.depositOn}`
-    case 'joined': return 'Signed up — no subscription yet'
+    case 'joined': return 'No subscription yet'
   }
 }
 
