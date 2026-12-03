@@ -304,6 +304,26 @@
           />
         </div>
 
+        <!-- Plan Artist toggle -->
+        <div class="border-t border-gray-300 px-5 py-4 flex items-center justify-between">
+          <div>
+            <span class="text-base text-ditto-text">Make this artist a Plan Artist?</span>
+            <span class="block text-[11px] text-ditto-purple mt-0.5">(1/2 Remaining)</span>
+          </div>
+          <button
+            @click="newArtistIsPlan = !newArtistIsPlan"
+            :class="[
+              'w-[51px] h-[31px] rounded-full relative transition-colors flex-shrink-0',
+              newArtistIsPlan ? 'bg-[#34c759]' : 'bg-[#e9e9eb]'
+            ]"
+          >
+            <span :class="[
+              'absolute top-[2px] left-[2px] w-[27px] h-[27px] rounded-full bg-white shadow-md transition-transform',
+              newArtistIsPlan ? 'translate-x-[20px]' : 'translate-x-0'
+            ]"></span>
+          </button>
+        </div>
+
         <!-- Connect Artist Profiles -->
         <h4 class="font-bold text-base text-ditto-text px-5 pt-5 pb-2.5">Connect Artist Profiles</h4>
 
@@ -358,26 +378,6 @@
               class="flex-1 text-base text-ditto-text bg-transparent border-0 outline-none placeholder:text-gray-400"
             />
           </div>
-        </div>
-
-        <!-- Plan Artist toggle -->
-        <div class="border-t border-gray-300 px-5 py-4 flex items-center justify-between">
-          <div>
-            <span class="text-base text-ditto-text">Make this artist a Plan Artist?</span>
-            <span class="block text-[11px] text-ditto-purple mt-0.5">(1/2 Remaining)</span>
-          </div>
-          <button
-            @click="newArtistIsPlan = !newArtistIsPlan"
-            :class="[
-              'w-[51px] h-[31px] rounded-full relative transition-colors flex-shrink-0',
-              newArtistIsPlan ? 'bg-[#34c759]' : 'bg-[#e9e9eb]'
-            ]"
-          >
-            <span :class="[
-              'absolute top-[2px] left-[2px] w-[27px] h-[27px] rounded-full bg-white shadow-md transition-transform',
-              newArtistIsPlan ? 'translate-x-[20px]' : 'translate-x-0'
-            ]"></span>
-          </button>
         </div>
 
         <!-- Footer -->
