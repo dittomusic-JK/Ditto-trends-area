@@ -255,8 +255,6 @@ const formData = reactive({
     releaseDate: null as Date | null,
     timedRelease: false,
     releaseTime: { hour: '', minute: '', zone: '' },
-    countryRestrictions: false,
-    restrictedCountries: [] as string[],
     hasOriginalDate: false,
     originalReleaseDate: null as Date | null,
   },

@@ -76,14 +76,15 @@
           <span class="text-[10px] font-medium text-success bg-success/10 px-2 py-0.5 rounded-full flex-shrink-0">Linked</span>
         </div>
 
-        <!-- Not linked -->
-        <div v-else class="mt-2 flex items-start gap-2">
-          <svg class="w-4 h-4 text-warning flex-shrink-0 mt-0.5" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
-          </svg>
-          <p class="text-xs text-ditto-subtext leading-relaxed">
-            No music release linked yet. Link your release in the <span class="font-medium text-ditto-text">Details</span> step so Spotify can match this video to your track.
-          </p>
+        <!-- Not linked: an error, since the video can't go to Spotify without it -->
+        <div v-else role="alert" class="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#ee404c]/30 bg-[#ee404c]/10 px-3.5 py-3">
+          <div class="flex items-start gap-2 min-w-0">
+            <svg class="w-4 h-4 text-[#d92121] flex-shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>
+            <p class="text-xs text-ditto-text leading-relaxed">
+              <span class="font-semibold">Spotify needs a linked music release.</span> Link one in the Details step, or deselect Spotify to carry on without it.
+            </p>
+          </div>
+          <button @click="emit('linkRelease')" class="flex-shrink-0 px-3.5 py-1.5 rounded-full border border-gray-200 bg-white text-xs font-medium text-ditto-text hover:border-ditto-purple hover:text-ditto-purple transition-colors">Link a release</button>
         </div>
       </div>
     </div>

@@ -215,8 +215,6 @@ interface FormData {
     releaseDate: Date | null
     timedRelease: boolean
     releaseTime: { hour: string; minute: string; zone: string }
-    countryRestrictions: boolean
-    restrictedCountries: string[]
     hasOriginalDate: boolean
     originalReleaseDate: Date | null
   }

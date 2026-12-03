@@ -55,56 +55,6 @@
       </div>
     </div>
 
-    <!-- Country Restrictions -->
-    <div class="mb-6 border-t border-gray-200 pt-5">
-      <div class="flex items-center justify-between mb-3">
-        <span class="text-sm text-ditto-text">Country restrictions?</span>
-        <button
-          @click="updateField('countryRestrictions', !schedule.countryRestrictions)"
-          :class="[
-            'w-[51px] h-[31px] rounded-full relative transition-colors flex-shrink-0',
-            schedule.countryRestrictions ? 'bg-[#34c759]' : 'bg-[#e9e9eb]'
-          ]"
-        >
-          <span :class="[
-            'absolute top-[2px] left-[2px] w-[27px] h-[27px] rounded-full bg-white shadow-md transition-transform',
-            schedule.countryRestrictions ? 'translate-x-[20px]' : 'translate-x-0'
-          ]"></span>
-        </button>
-      </div>
-      <!-- Same country popup as the music builder -->
-      <div v-if="schedule.countryRestrictions" class="space-y-3">
-        <p class="text-xs text-ditto-subtext">{{ schedule.restrictedCountries.length ? 'Your video will not be distributed to:' : 'Distributing to every country. Untick any you want to leave out.' }}</p>
-        <div class="flex flex-wrap items-center gap-2">
-          <span
-            v-for="chip in restrictionChips(schedule.restrictedCountries)"
-            :key="chip.label"
-            class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-error/10 text-error"
-            :title="chip.kind === 'continent' ? chip.countries.join(', ') : ''"
-          >
-            {{ chip.label }}
-            <button @click="updateField('restrictedCountries', withoutChip(schedule.restrictedCountries, chip))" class="hover:opacity-70" :aria-label="'Remove ' + chip.label">
-              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-            </button>
-          </span>
-          <button
-            @click="showCountryModal = true"
-            class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium border border-gray-200 text-ditto-text hover:border-ditto-purple hover:text-ditto-purple transition-colors"
-          >
-            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            {{ schedule.restrictedCountries.length ? 'Edit countries' : 'Choose countries' }}
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <CountryRestrictionsModal
-      v-if="showCountryModal"
-      :selected="schedule.restrictedCountries"
-      @update:selected="updateField('restrictedCountries', $event)"
-      @close="showCountryModal = false"
-    />
-
     <!-- Original Release Date -->
     <div class="border-t border-gray-200 pt-5">
       <div class="flex items-center justify-between mb-3">
@@ -136,9 +86,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import CountryRestrictionsModal from './CountryRestrictionsModal.vue'
-import { restrictionChips, withoutChip } from '../../../data/countryRestrictions'
+import { computed } from 'vue'
 import DatePickerDropdown from './DatePickerDropdown.vue'
 import UnderlineSelect from './UnderlineSelect.vue'
 
@@ -146,8 +94,6 @@ interface Schedule {
   releaseDate: Date | null
   timedRelease: boolean
   releaseTime: { hour: string; minute: string; zone: string }
-  countryRestrictions: boolean
-  restrictedCountries: string[]
   hasOriginalDate: boolean
   originalReleaseDate: Date | null
 }
@@ -164,8 +110,6 @@ const emit = defineEmits<{
 
 const today = new Date()
 today.setHours(0, 0, 0, 0)
-
-const showCountryModal = ref(false)
 
 // Release-time options
 const hourOptions = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0'))
