@@ -280,7 +280,7 @@
 
     <!-- Add New Artist Modal -->
     <div v-if="showAddNewModal" class="fixed inset-0 z-[60] flex items-center justify-center bg-black/10 backdrop-blur-[2px]" @click.self="showAddNewModal = false">
-      <div class="bg-white rounded-[22px] shadow-2xl w-[460px] max-w-[90vw] overflow-hidden">
+      <div class="bg-white rounded-[22px] shadow-2xl w-[460px] max-w-[90vw] max-h-[92vh] overflow-y-auto">
         <h3 class="font-bold text-2xl text-ditto-text tracking-[-0.03em] px-5 pt-5 pb-3.5">Add New Artist</h3>
 
         <!-- Artist image -->
@@ -328,7 +328,7 @@
         <h4 class="font-bold text-base text-ditto-text px-5 pt-5 pb-2.5">Connect Artist Profiles</h4>
 
         <!-- Spotify ID: always required, so releases land on the right profile. An artist
-             with no profile yet switches the toggle on and Spotify creates one on delivery. -->
+             with no profile yet ticks the box and Spotify creates one on delivery. -->
         <div class="border-t border-gray-300 px-5 py-4 flex flex-col gap-1.5">
           <label for="new-artist-spotify-id" class="text-[13px] font-medium text-ditto-subtext flex items-center gap-2">
             Spotify ID
@@ -345,39 +345,36 @@
               class="flex-1 text-base text-ditto-text bg-transparent border-0 outline-none placeholder:text-gray-400 disabled:cursor-not-allowed"
             />
           </div>
-          <div class="flex items-center justify-between gap-4 mt-2.5">
-            <span id="new-artist-generate-label" class="text-sm text-ditto-text">I don't have a Spotify artist ID, generate a new one</span>
-            <button
-              type="button"
-              role="switch"
-              :aria-checked="newArtistGenerateSpotifyId"
-              aria-labelledby="new-artist-generate-label"
-              @click="toggleGenerateSpotifyId"
-              :class="[
-                'w-[51px] h-[31px] rounded-full relative transition-colors flex-shrink-0',
-                newArtistGenerateSpotifyId ? 'bg-[#34c759]' : 'bg-[#e9e9eb]'
-              ]"
-            >
-              <span :class="[
-                'absolute top-[2px] left-[2px] w-[27px] h-[27px] rounded-full bg-white shadow-md transition-transform',
-                newArtistGenerateSpotifyId ? 'translate-x-[20px]' : 'translate-x-0'
-              ]"></span>
-            </button>
-          </div>
+          <label class="flex items-center gap-3 cursor-pointer group mt-2.5">
+            <span :class="['w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors flex-shrink-0', newArtistGenerateSpotifyId ? 'border-ditto-purple bg-ditto-purple' : 'border-gray-300 group-hover:border-ditto-purple/50']">
+              <svg v-if="newArtistGenerateSpotifyId" class="w-3 h-3 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </span>
+            <input type="checkbox" class="sr-only" :checked="newArtistGenerateSpotifyId" @change="toggleGenerateSpotifyId" />
+            <span class="text-sm text-ditto-text">I don't have a Spotify artist ID, generate a new one</span>
+          </label>
         </div>
 
-        <!-- Apple Music ID -->
+        <!-- Apple Music ID: optional, with the same "generate a new one" choice -->
         <div class="border-t border-gray-300 px-5 py-4 flex flex-col gap-1.5">
-          <label class="text-[13px] font-medium text-ditto-subtext">Apple Music ID</label>
+          <label for="new-artist-apple-id" class="text-[13px] font-medium text-ditto-subtext">Apple Music ID</label>
           <div class="flex items-center gap-2.5">
-            <img src="/img/apple-music-icon.svg" alt="Apple Music" class="w-5 h-5 flex-shrink-0" />
+            <img src="/img/apple-music-icon.svg" alt="Apple Music" :class="['w-5 h-5 flex-shrink-0', newArtistGenerateAppleId ? 'opacity-40' : '']" />
             <input
+              id="new-artist-apple-id"
               v-model="newArtistAppleId"
               type="text"
-              placeholder="159260351"
-              class="flex-1 text-base text-ditto-text bg-transparent border-0 outline-none placeholder:text-gray-400"
+              :disabled="newArtistGenerateAppleId"
+              :placeholder="newArtistGenerateAppleId ? 'A new ID will be generated' : '159260351'"
+              class="flex-1 text-base text-ditto-text bg-transparent border-0 outline-none placeholder:text-gray-400 disabled:cursor-not-allowed"
             />
           </div>
+          <label class="flex items-center gap-3 cursor-pointer group mt-2.5">
+            <span :class="['w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors flex-shrink-0', newArtistGenerateAppleId ? 'border-ditto-purple bg-ditto-purple' : 'border-gray-300 group-hover:border-ditto-purple/50']">
+              <svg v-if="newArtistGenerateAppleId" class="w-3 h-3 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </span>
+            <input type="checkbox" class="sr-only" :checked="newArtistGenerateAppleId" @change="toggleGenerateAppleId" />
+            <span class="text-sm text-ditto-text">I don't have an Apple Music artist ID, generate a new one</span>
+          </label>
         </div>
 
         <!-- Footer -->
@@ -452,6 +449,12 @@ const newArtistGenerateSpotifyId = ref(false)
 const toggleGenerateSpotifyId = () => {
   newArtistGenerateSpotifyId.value = !newArtistGenerateSpotifyId.value
   if (newArtistGenerateSpotifyId.value) newArtistSpotifyId.value = ''
+}
+// Apple Music: optional, so neither the ID nor the tick blocks Add.
+const newArtistGenerateAppleId = ref(false)
+const toggleGenerateAppleId = () => {
+  newArtistGenerateAppleId.value = !newArtistGenerateAppleId.value
+  if (newArtistGenerateAppleId.value) newArtistAppleId.value = ''
 }
 const canAddNewArtist = computed(() =>
   !!newArtistName.value.trim() && (!!newArtistSpotifyId.value.trim() || newArtistGenerateSpotifyId.value)
@@ -555,6 +558,7 @@ const addNewArtist = () => {
   newArtistAppleId.value = ''
   newArtistIsPlan.value = false
   newArtistGenerateSpotifyId.value = false
+  newArtistGenerateAppleId.value = false
   showAddNewModal.value = false
 }
 </script>
