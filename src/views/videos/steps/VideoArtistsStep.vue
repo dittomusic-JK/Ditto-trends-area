@@ -346,7 +346,7 @@
             />
           </div>
           <label class="flex items-center gap-3 cursor-pointer group mt-2.5">
-            <span :class="['w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors flex-shrink-0', newArtistGenerateSpotifyId ? 'border-ditto-purple bg-ditto-purple' : 'border-gray-300 group-hover:border-ditto-purple/50']">
+            <span :class="['w-5 h-5 rounded-md border-2 flex items-center justify-center transition-colors flex-shrink-0', newArtistGenerateSpotifyId ? 'border-ditto-purple bg-ditto-purple' : 'border-gray-300 group-hover:border-ditto-purple/50']">
               <svg v-if="newArtistGenerateSpotifyId" class="w-3 h-3 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
             </span>
             <input type="checkbox" class="sr-only" :checked="newArtistGenerateSpotifyId" @change="toggleGenerateSpotifyId" />
@@ -369,7 +369,7 @@
             />
           </div>
           <label class="flex items-center gap-3 cursor-pointer group mt-2.5">
-            <span :class="['w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors flex-shrink-0', newArtistGenerateAppleId ? 'border-ditto-purple bg-ditto-purple' : 'border-gray-300 group-hover:border-ditto-purple/50']">
+            <span :class="['w-5 h-5 rounded-md border-2 flex items-center justify-center transition-colors flex-shrink-0', newArtistGenerateAppleId ? 'border-ditto-purple bg-ditto-purple' : 'border-gray-300 group-hover:border-ditto-purple/50']">
               <svg v-if="newArtistGenerateAppleId" class="w-3 h-3 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
             </span>
             <input type="checkbox" class="sr-only" :checked="newArtistGenerateAppleId" @change="toggleGenerateAppleId" />
