@@ -304,55 +304,46 @@
           />
         </div>
 
-        <!-- Released music toggle -->
-        <div class="border-t border-gray-300 px-5 py-4 flex items-center justify-between">
-          <span class="text-base text-ditto-text">Has this artist ever released music before?</span>
-          <button
-            @click="toggleHasReleased"
-            :class="[
-              'w-[51px] h-[31px] rounded-full relative transition-colors flex-shrink-0',
-              newArtistHasReleased ? 'bg-[#34c759]' : 'bg-[#e9e9eb]'
-            ]"
-          >
-            <span :class="[
-              'absolute top-[2px] left-[2px] w-[27px] h-[27px] rounded-full bg-white shadow-md transition-transform',
-              newArtistHasReleased ? 'translate-x-[20px]' : 'translate-x-0'
-            ]"></span>
-          </button>
-        </div>
-
         <!-- Connect Artist Profiles -->
         <h4 class="font-bold text-base text-ditto-text px-5 pt-5 pb-2.5">Connect Artist Profiles</h4>
 
-        <!-- Spotify ID — required for subscribers when the artist has released before,
-             unless they say the artist isn't on Spotify (Spotify then creates a profile) -->
+        <!-- Spotify ID: always required, so releases land on the right profile. An artist
+             with no profile yet switches the toggle on and Spotify creates one on delivery. -->
         <div class="border-t border-gray-300 px-5 py-4 flex flex-col gap-1.5">
-          <label class="text-[13px] font-medium text-ditto-subtext flex items-center gap-2">
+          <label for="new-artist-spotify-id" class="text-[13px] font-medium text-ditto-subtext flex items-center gap-2">
             Spotify ID
-            <span v-if="spotifyIdRequired" class="text-[10px] font-semibold uppercase tracking-[1px] text-ditto-subtext/70">Required</span>
+            <span class="text-[10px] font-semibold uppercase tracking-[1px] text-ditto-subtext/70">Required</span>
           </label>
-          <div v-if="!newArtistNotOnSpotify" class="flex items-center gap-2.5">
-            <img src="/img/spotify-icon.svg" alt="Spotify" class="w-5 h-5 flex-shrink-0" />
+          <div class="flex items-center gap-2.5">
+            <img src="/img/spotify-icon.svg" alt="Spotify" :class="['w-5 h-5 flex-shrink-0', newArtistGenerateSpotifyId ? 'opacity-40' : '']" />
             <input
+              id="new-artist-spotify-id"
               v-model="newArtistSpotifyId"
               type="text"
-              placeholder="1Xyo4u8uXC1ZmMpatF05PJ"
-              :class="['flex-1 text-base bg-transparent border-0 outline-none placeholder:text-gray-400', spotifyIdMissing ? 'text-error' : 'text-ditto-text']"
+              :disabled="newArtistGenerateSpotifyId"
+              :placeholder="newArtistGenerateSpotifyId ? 'A new ID will be generated' : '1Xyo4u8uXC1ZmMpatF05PJ'"
+              class="flex-1 text-base text-ditto-text bg-transparent border-0 outline-none placeholder:text-gray-400 disabled:cursor-not-allowed"
             />
           </div>
-          <!-- Declared not on Spotify: the field gives way to a one-line note -->
-          <div v-else class="flex items-center gap-2.5">
-            <img src="/img/spotify-icon.svg" alt="Spotify" class="w-5 h-5 flex-shrink-0 opacity-40" />
-            <p class="flex-1 text-sm text-ditto-subtext">
-              Not on Spotify yet — Spotify will create a new profile for this artist on delivery.
-              <button @click="newArtistNotOnSpotify = false" class="text-ditto-purple font-medium hover:underline ml-1">Add an ID instead</button>
-            </p>
+          <div class="flex items-center justify-between gap-4 mt-2.5">
+            <span id="new-artist-generate-label" class="text-sm text-ditto-text">I don't have a Spotify artist ID, generate a new one</span>
+            <button
+              type="button"
+              role="switch"
+              :aria-checked="newArtistGenerateSpotifyId"
+              aria-labelledby="new-artist-generate-label"
+              @click="toggleGenerateSpotifyId"
+              :class="[
+                'w-[51px] h-[31px] rounded-full relative transition-colors flex-shrink-0',
+                newArtistGenerateSpotifyId ? 'bg-[#34c759]' : 'bg-[#e9e9eb]'
+              ]"
+            >
+              <span :class="[
+                'absolute top-[2px] left-[2px] w-[27px] h-[27px] rounded-full bg-white shadow-md transition-transform',
+                newArtistGenerateSpotifyId ? 'translate-x-[20px]' : 'translate-x-0'
+              ]"></span>
+            </button>
           </div>
-          <!-- Only shows once they try to add without an ID -->
-          <p v-if="spotifyIdMissing" class="text-xs text-error mt-0.5">
-            Spotify ID is required for artists who've released before.
-            <button @click="declareNotOnSpotify" class="text-ditto-purple font-medium hover:underline ml-1">Not on Spotify yet?</button>
-          </p>
         </div>
 
         <!-- Apple Music ID -->
@@ -397,10 +388,10 @@
           >Cancel</button>
           <button
             @click="addNewArtist"
-            :disabled="!newArtistName.trim()"
+            :disabled="!canAddNewArtist"
             :class="[
               'w-[160px] h-[52px] rounded-full text-sm font-medium transition-all',
-              newArtistName.trim()
+              canAddNewArtist
                 ? 'bg-ditto-purple text-white hover:opacity-95'
                 : 'bg-gray-300/60 text-gray-400 cursor-not-allowed'
             ]"
@@ -449,29 +440,22 @@ const searchQuery = ref('')
 
 // Add New Artist form state
 const newArtistName = ref('')
-const newArtistHasReleased = ref(true)
 const newArtistSpotifyId = ref('')
 const newArtistAppleId = ref('')
 const newArtistIsPlan = ref(false)
 
-// Spotify ID rule: subscribers adding an artist who has released before must link a
-// Spotify profile, so releases land on the right artist instead of a duplicate. The
-// one legitimate exception — released before, but never to Spotify — is a declared
-// escape hatch rather than a silently empty field.
-const isSubscriber = true // prototype user has an active subscription
-const newArtistNotOnSpotify = ref(false)
-const newArtistAddAttempted = ref(false)
-const spotifyIdRequired = computed(() => isSubscriber && newArtistHasReleased.value && !newArtistNotOnSpotify.value)
-const spotifyIdMissing = computed(() => spotifyIdRequired.value && newArtistAddAttempted.value && !newArtistSpotifyId.value.trim())
-const toggleHasReleased = () => {
-  newArtistHasReleased.value = !newArtistHasReleased.value
-  newArtistNotOnSpotify.value = false
-  newArtistAddAttempted.value = false
+// Spotify ID rule: every new artist needs a Spotify profile, so releases land on the
+// right artist instead of a duplicate. Either an existing ID is entered, or the user
+// says they don't have one and a new profile is generated. Add stays disabled until
+// one of the two is true.
+const newArtistGenerateSpotifyId = ref(false)
+const toggleGenerateSpotifyId = () => {
+  newArtistGenerateSpotifyId.value = !newArtistGenerateSpotifyId.value
+  if (newArtistGenerateSpotifyId.value) newArtistSpotifyId.value = ''
 }
-const declareNotOnSpotify = () => {
-  newArtistNotOnSpotify.value = true
-  newArtistAddAttempted.value = false
-}
+const canAddNewArtist = computed(() =>
+  !!newArtistName.value.trim() && (!!newArtistSpotifyId.value.trim() || newArtistGenerateSpotifyId.value)
+)
 
 const allArtists = ref([...mockArtists])
 
@@ -549,12 +533,7 @@ const toggleSection = (key: 'showFeatured' | 'showRemixer') => {
 }
 
 const addNewArtist = () => {
-  if (!newArtistName.value.trim()) return
-  // Block the add (and surface the message) while a required Spotify ID is missing
-  if (spotifyIdRequired.value && !newArtistSpotifyId.value.trim()) {
-    newArtistAddAttempted.value = true
-    return
-  }
+  if (!canAddNewArtist.value) return
 
   const name = newArtistName.value.trim()
   const id = 'new_' + Date.now()
@@ -572,12 +551,10 @@ const addNewArtist = () => {
 
   // Reset form
   newArtistName.value = ''
-  newArtistHasReleased.value = true
   newArtistSpotifyId.value = ''
   newArtistAppleId.value = ''
   newArtistIsPlan.value = false
-  newArtistNotOnSpotify.value = false
-  newArtistAddAttempted.value = false
+  newArtistGenerateSpotifyId.value = false
   showAddNewModal.value = false
 }
 </script>
