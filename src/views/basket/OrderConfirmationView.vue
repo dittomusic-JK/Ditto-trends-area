@@ -48,7 +48,7 @@
                 <div v-for="svc in basketItem.services" :key="svc.id" class="confirm-view__row confirm-view__row--service">
                   <span class="confirm-view__item-type confirm-view__item-type--service">Service</span>
                   <span class="confirm-view__item-desc">{{ svc.name }}</span>
-                  <span class="confirm-view__item-price">€{{ (svc.price * svc.quantity).toFixed(2) }}</span>
+                  <span class="confirm-view__item-price">{{ svc.price === 0 ? 'Free' : '€' + (svc.price * svc.quantity).toFixed(2) }}</span>
                 </div>
               </template>
 

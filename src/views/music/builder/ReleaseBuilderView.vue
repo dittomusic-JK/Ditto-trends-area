@@ -84,7 +84,8 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed } from 'vue'
-import { isTrackMetadataComplete, computeReleaseType, chartRegions, TIMED_LYRICS_PRICE } from '../../../data/releaseBuilderMockData'
+import { isTrackMetadataComplete, computeReleaseType, chartRegions } from '../../../data/releaseBuilderMockData'
+import { tslOrderLines } from '../../../data/timedLyrics'
 import type { BuilderTrack, ArtistEntry } from '../../../data/releaseBuilderMockData'
 import { useBasketStore } from '../../../composables/useBasketStore'
 import type { BasketItem, BasketService } from '../../../basketTypes'
@@ -347,9 +348,7 @@ const handleComplete = () => {
   }
   if (formData.preReleaseDownloads) pushService('Pre-release Downloads', 40)
   if (formData.advancedStores.includes('beatport')) pushService('Beatport Label Setup', 65)
-  for (const t of formData.tracks) {
-    if (t.timedLyrics && !t.timedLyricsPurchased) pushService(`Time-synced lyrics: ${t.title}`, TIMED_LYRICS_PRICE, t.timedLyricsSource === 'own' ? 'Your lyrics' : 'Generated from audio')
-  }
+  for (const line of tslOrderLines(formData.tracks)) pushService(line.label, line.price, line.detail)
 
   const item: BasketItem = {
     release: {

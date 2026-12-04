@@ -66,6 +66,7 @@
           <s class="basket-row__struck-price">€{{ svc.price.toFixed(2) }}</s>
           <span class="basket-row__free-price">Free</span>
         </template>
+        <span v-else-if="svc.price === 0" class="basket-row__free-price">Free</span>
         <template v-else>€{{ svc.price.toFixed(2) }}</template>
       </div>
     </div>

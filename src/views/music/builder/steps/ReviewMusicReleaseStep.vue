@@ -159,8 +159,11 @@
           <div v-if="timedLyricsTracks.length" class="px-6 py-3.5 border-t border-gray-100 bg-ditto-light-grey/40">
             <p class="text-[11px] font-semibold uppercase tracking-wide text-ditto-subtext mb-2">Time-synced lyrics</p>
             <div v-for="t in timedLyricsTracks" :key="'tl-' + t.id" class="flex items-center justify-between gap-3 text-sm py-1">
-              <span class="text-ditto-text truncate">{{ t.title }} <span class="text-ditto-subtext">· {{ t.timedLyricsPurchased ? 'already purchased' : t.timedLyricsSource === 'own' ? 'your lyrics' : 'generated from audio' }}</span></span>
-              <span :class="['tabular-nums flex-shrink-0', t.timedLyricsPurchased ? 'text-xs font-semibold text-[#0f8a4f]' : 'font-semibold text-ditto-text']">{{ t.timedLyricsPurchased ? 'Included' : '£' + TIMED_LYRICS_PRICE }}</span>
+              <span class="text-ditto-text truncate flex items-center gap-2 min-w-0">
+                <span class="truncate">{{ t.title }} <span class="text-ditto-subtext">· {{ tslRow(t).detail }}</span></span>
+                <WarnDot v-if="tslRow(t).missing" tip="Select an artist for time-synced lyrics in Edit track" />
+              </span>
+              <span :class="['flex-shrink-0 text-xs font-semibold', tslRow(t).missing ? 'text-ditto-subtext' : 'text-[#0f8a4f]']">{{ tslRow(t).status }}</span>
             </div>
           </div>
         </section>
@@ -249,7 +252,7 @@
                   <svg v-if="line.label === 'Priority Distro'" class="w-3.5 h-3.5 text-ditto-purple flex-shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
                   <span class="truncate">{{ line.label }}</span>
                 </span>
-                <span class="font-semibold text-ditto-text tabular-nums">£{{ line.price }}</span>
+                <span class="font-semibold text-ditto-text tabular-nums">{{ line.price === 0 ? 'Free' : '£' + line.price }}</span>
               </div>
             </div>
             <div class="flex items-center justify-between border-t border-gray-100 pt-3 mt-3">
@@ -281,7 +284,8 @@
 
 <script setup lang="ts">
 import { computed, defineComponent, h } from 'vue'
-import { standardStores, chartRegions, computeReleaseType, isTrackMetadataComplete, TIMED_LYRICS_PRICE } from '../../../../data/releaseBuilderMockData'
+import { standardStores, chartRegions, computeReleaseType, isTrackMetadataComplete } from '../../../../data/releaseBuilderMockData'
+import { tslState, tslArtistId, isTslActivated, artistName, tslOrderLines } from '../../../../data/timedLyrics'
 import type { BuilderTrack } from '../../../../data/releaseBuilderMockData'
 import type { ReleaseBuilderForm } from '../ReleaseBuilderView.vue'
 
@@ -415,6 +419,7 @@ const extrasLabel = computed(() => {
   if (props.form.releaseProtection) extras.push('Release protection')
   if (props.form.advancedStores.includes('youtube-content-id')) extras.push('YouTube Content ID & Shorts')
   if (props.form.advancedStores.includes('beatport')) extras.push('Beatport label')
+  if (tslOrderLines(props.form.tracks).length || timedLyricsTracks.value.some(t => !tslRow(t).missing)) extras.push('Time-synced lyrics')
   return extras.length ? extras.join(', ') : 'N/A'
 })
 
@@ -444,6 +449,17 @@ const selectedStoreDefs = computed(() => standardStores.filter(s => props.form.s
 
 const timedLyricsTracks = computed(() => props.form.tracks.filter(t => t.timedLyrics || t.timedLyricsPurchased))
 
+// One line per track: who the lyrics are tied to and where they come from. The price
+// sits in Paid extras, once per artist.
+const tslRow = (t: BuilderTrack): { detail: string; status: string; missing: boolean } => {
+  if (t.timedLyricsPurchased) return { detail: 'already purchased', status: 'Included', missing: false }
+  const source = t.timedLyricsSource === 'own' ? 'your lyrics' : 'generated from audio'
+  if (tslState.isRls) return { detail: source, status: 'Free', missing: false }
+  const id = tslArtistId(t)
+  if (!id) return { detail: 'no artist selected', status: 'Not added', missing: true }
+  return { detail: `${artistName(t, id)}, ${source}`, status: isTslActivated(id) ? 'Included' : 'In paid extras', missing: false }
+}
+
 const orderLines = computed(() => {
   const lines: { label: string; price: number }[] = []
   if (props.form.distributionType === 'priority') lines.push({ label: 'Priority Distro', price: 40 })
@@ -453,7 +469,7 @@ const orderLines = computed(() => {
   }
   if (props.form.preReleaseDownloads) lines.push({ label: 'Pre-release downloads', price: 40 })
   if (props.form.advancedStores.includes('beatport')) lines.push({ label: 'Beatport Distribution & Label Setup', price: 49 })
-  for (const t of props.form.tracks) if (t.timedLyrics && !t.timedLyricsPurchased) lines.push({ label: `Time-synced lyrics: ${t.title}`, price: TIMED_LYRICS_PRICE })
+  for (const line of tslOrderLines(props.form.tracks)) lines.push({ label: line.label, price: line.price })
   return lines
 })
 

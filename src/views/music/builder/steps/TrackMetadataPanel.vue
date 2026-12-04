@@ -1,19 +1,13 @@
 <!--
-  Time-synced lyrics (DC-137, Yuliya 30 Oct 2026): paid per-track add-on in Edit track.
-  Discussion points from the requirements page, with the position this design takes:
-
-  1. Free for RLS, paid for subscribers?
-     Recommendation: paid for everyone at launch, with RLS getting it bundled into the
-     plan later if the Musixmatch cost allows. One price keeps the row, basket and
-     confirmation identical across plans, and a bundle is easy to add as a plan flag.
-  2. Priced per release or per track?
-     Recommendation: per track. The work (and the Musixmatch cost) scales per track,
-     the control lives on the track, and "already purchased" only makes sense per track.
-     The basket shows one line per track: "Time-synced lyrics: Track title".
-  3. Should the user choose between uploaded lyrics and AI-generated?
-     Recommendation: yes, but as a secondary choice revealed once the toggle is on,
-     defaulting to "Generate from audio". Artists who care about exact wording pick
-     "Use my lyrics", which opens the lyrics field; everyone else gets the zero-effort path.
+  Time-synced lyrics (BA-179, Yuliya 4 Dec 2026). In Edit track:
+  1. No Musixmatch ID yet: the card offers Connect to Musixmatch and nothing else.
+  2. Connected: the Add time-synced lyrics toggle, then where the lyrics come from.
+  3. Subscribers pay per artist, so the track needs an artist to tie it to. An
+     activated artist already on the track is used automatically; otherwise the
+     Select artist popup opens. Closing it without choosing, or removing the chosen
+     artist from the track, leaves the error and a button to reopen the popup.
+  4. Ditto+ RLS: free, no artist step.
+  Copy marked TBD in the spec is drafted here for Mark to replace.
 -->
 <template>
   <div class="px-6 pb-6 pt-5 border-t border-gray-200 bg-ditto-light-grey/30">
@@ -182,21 +176,50 @@
       <textarea ref="lyricsRef" v-model="track.lyrics" rows="5" placeholder="Paste the full lyrics, one line per sung line…" class="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm text-ditto-text bg-white focus:outline-none focus:border-ditto-purple transition-colors"></textarea>
     </div>
 
-    <!-- ── Paid add-on: time-synced lyrics (DC-137) ── -->
-    <div :class="['mt-6 rounded-2xl border p-4 sm:p-5', timedOn ? 'border-ditto-purple/40 bg-ditto-purple/[0.04]' : 'border-gray-200 bg-white']">
+    <!-- ── Paid add-on: time-synced lyrics (BA-179) ── -->
+    <!-- Step 1: not on Musixmatch yet -->
+    <div v-if="!track.timedLyricsPurchased && !tslState.musixmatchConnected" class="mt-6 rounded-2xl border border-gray-200 bg-white p-4 sm:p-5">
+      <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+        <img src="/img/musixmatch-icon.svg" alt="" class="w-10 h-10 rounded-xl flex-shrink-0" />
+        <div class="min-w-0 flex-1">
+          <p class="text-sm font-semibold text-ditto-text">Time-synced lyrics</p>
+          <p class="text-xs text-ditto-subtext mt-1.5 leading-relaxed">
+            Let listeners follow your lyrics in real time on Spotify, Apple Music and YouTube Music. Lyrics are delivered through Musixmatch, so you'll need a Musixmatch account first. It's free and takes a couple of minutes.
+          </p>
+        </div>
+        <button
+          type="button"
+          @click="connectMusixmatch"
+          :disabled="connecting"
+          class="flex-shrink-0 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold text-white btn-pop-purple hover:opacity-90 transition-opacity disabled:opacity-60"
+        >
+          {{ connecting ? 'Waiting for Musixmatch…' : 'Connect to Musixmatch' }}
+          <svg v-if="!connecting" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
+        </button>
+      </div>
+      <p v-if="connecting" class="text-xs text-ditto-subtext mt-3">Finish signing up on Musixmatch, then come back to this tab. Your track details are saved.</p>
+    </div>
+
+    <!-- Step 2: the add-on itself -->
+    <div v-else :class="['mt-6 rounded-2xl border p-4 sm:p-5', timedOn ? 'border-ditto-purple/40 bg-ditto-purple/[0.04]' : 'border-gray-200 bg-white']">
       <div class="flex items-start justify-between gap-4">
         <div class="min-w-0 flex-1">
           <div class="flex items-center flex-wrap gap-2">
             <p class="text-sm font-semibold text-ditto-text">Add time-synced lyrics</p>
             <span v-if="track.timedLyricsPurchased" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#e6fbf1] text-[#0f8a4f]">Purchased</span>
-            <span v-else class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-ditto-purple/10 text-ditto-purple">£{{ TIMED_LYRICS_PRICE }} per track</span>
+            <span v-else-if="tslState.isRls" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#e6fbf1] text-[#0f8a4f]">Free with Ditto+ RLS</span>
+            <span v-else class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-ditto-purple/10 text-ditto-purple">£{{ TIMED_LYRICS_PRICE }} per artist</span>
           </div>
           <p class="text-xs text-ditto-subtext mt-1.5 leading-relaxed">
             <template v-if="track.timedLyricsPurchased">Time-synced lyrics are already included for this track.</template>
             <template v-else>Make your music more engaging and accessible to listeners by allowing them to follow the lyrics in real time while listening to the track. You can submit lyrics yourself or we will generate them from the audio.</template>
           </p>
+          <p v-if="justConnected" class="text-xs font-medium text-[#0f8a4f] mt-2 flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            Musixmatch connected
+          </p>
         </div>
-        <IosToggle :model-value="timedOn" :disabled="track.timedLyricsPurchased" @update:model-value="track.timedLyrics = $event" />
+        <IosToggle :model-value="timedOn" :disabled="track.timedLyricsPurchased" @update:model-value="toggleTimedLyrics" />
       </div>
       <!-- Secondary choice once it's on -->
       <div v-if="track.timedLyrics && !track.timedLyricsPurchased" class="mt-4 pt-4 border-t border-ditto-purple/15">
@@ -225,8 +248,34 @@
             <span class="block text-[11px] text-ditto-subtext mt-1 pl-6">{{ track.lyrics.trim() ? 'We time the lyrics you\'ve added above.' : 'Opens the lyrics field so you can paste them in.' }}</span>
           </button>
         </div>
+
+        <!-- Artist the lyrics are tied to (subscribers only: RLS gets it free with no artist step) -->
+        <template v-if="!tslState.isRls">
+          <p class="text-xs font-medium text-ditto-subtext mt-4 mb-2">Artist for time-synced lyrics</p>
+          <div v-if="tslArtist" class="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3">
+            <span class="w-9 h-9 rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0" :style="{ backgroundColor: tslArtist.color }">{{ tslArtist.name.charAt(0) }}</span>
+            <span class="min-w-0 flex-1">
+              <span class="flex items-center flex-wrap gap-x-2 gap-y-1">
+                <span class="text-sm font-medium text-ditto-text truncate">{{ tslArtist.name }}</span>
+                <span v-if="tslArtist.activated" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#e6fbf1] text-[#0f8a4f]">Lyrics active</span>
+              </span>
+              <span class="block text-[11px] text-ditto-subtext mt-0.5">{{ tslArtist.activated ? 'Already paid for this artist, so there is nothing to pay.' : `£${TIMED_LYRICS_PRICE} added to your order. Free on later releases with this artist.` }}</span>
+            </span>
+            <button type="button" @click="showTslArtistModal = true" class="flex-shrink-0 text-xs font-medium text-ditto-purple hover:underline">Change</button>
+          </div>
+          <!-- Error: on, but no artist to tie it to -->
+          <div v-else role="alert" class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#ee404c]/30 bg-[#ee404c]/10 px-3.5 py-3">
+            <div class="flex items-start gap-2 min-w-0 flex-1">
+              <svg class="w-4 h-4 text-[#d92121] flex-shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>
+              <p class="text-xs text-ditto-text leading-relaxed">You have added time-synced lyrics to your track. Please select an artist that you want it to be associated with.</p>
+            </div>
+            <button type="button" @click="showTslArtistModal = true" class="flex-shrink-0 px-3.5 py-1.5 rounded-full border border-gray-200 bg-white text-xs font-medium text-ditto-text hover:border-ditto-purple hover:text-ditto-purple transition-colors">Select artist</button>
+          </div>
+        </template>
       </div>
     </div>
+
+    <TslArtistModal v-if="showTslArtistModal" :track="track" :current="currentTslArtistId" @close="showTslArtistModal = false" @confirm="confirmTslArtist" />
 
     <!-- ── Track credits ── -->
     <div class="mt-9">
@@ -330,6 +379,9 @@ import type { BuilderTrack, TrackArtists } from '../../../../data/releaseBuilder
 import VideoArtistsStep from '../../../videos/steps/VideoArtistsStep.vue'
 import SearchableSelect from '../../../videos/steps/SearchableSelect.vue'
 import CreditAiSelect from './CreditAiSelect.vue'
+import TslArtistModal from './TslArtistModal.vue'
+import { tslState, tslArtistId, isTslActivated, artistName } from '../../../../data/timedLyrics'
+import { mockArtists } from '../../../../data/videoMockData'
 
 const props = defineProps<{ track: BuilderTrack; aiDisclosure?: '' | 'none' | 'partial' | 'full' }>()
 
@@ -347,6 +399,51 @@ const emit = defineEmits<{
 // Time-synced lyrics: locked on once bought; "Use my lyrics" opens the lyrics field
 const timedOn = computed(() => props.track.timedLyricsPurchased || props.track.timedLyrics)
 const lyricsRef = ref<HTMLTextAreaElement | null>(null)
+
+// Connect to Musixmatch: in production this opens the Musixmatch sign-up in a new tab
+// and the ID comes back to Ditto. The prototype stands in for that round trip.
+const connecting = ref(false)
+const justConnected = ref(false)
+let connectTimer: ReturnType<typeof setTimeout> | undefined
+const connectMusixmatch = () => {
+  connecting.value = true
+  connectTimer = setTimeout(() => {
+    connecting.value = false
+    tslState.musixmatchConnected = true
+    justConnected.value = true
+  }, 1800)
+}
+onUnmounted(() => clearTimeout(connectTimer))
+
+// Artist the lyrics are tied to. Resolved on every render, so removing the chosen
+// artist from the track drops straight back to the error state.
+const showTslArtistModal = ref(false)
+const currentTslArtistId = computed(() => tslArtistId(props.track))
+const tslArtist = computed(() => {
+  const id = currentTslArtistId.value
+  if (!id) return null
+  return {
+    id,
+    name: artistName(props.track, id),
+    color: mockArtists.find(a => a.id === id)?.color ?? '#5f1fff',
+    activated: isTslActivated(id),
+  }
+})
+const toggleTimedLyrics = (on: boolean) => {
+  props.track.timedLyrics = on
+  // Subscribers with no activated artist on the track choose one straight away
+  if (on && !tslState.isRls && !currentTslArtistId.value) showTslArtistModal.value = true
+}
+const confirmTslArtist = (artist: { id: string; name: string; initials: string }) => {
+  const a = props.track.artists
+  const onTrack = [...a.primary, ...a.featured, ...a.remixer].some(x => x.id === artist.id)
+  if (!onTrack) {
+    a.primary.push(artist)
+    props.track.artistsCustomized = true
+  }
+  props.track.timedLyricsArtistId = artist.id
+  showTslArtistModal.value = false
+}
 const chooseSource = (source: 'own' | 'generate') => {
   props.track.timedLyricsSource = source
   if (source === 'own' && !props.track.lyrics.trim()) {

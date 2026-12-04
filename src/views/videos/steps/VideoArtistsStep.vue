@@ -254,6 +254,8 @@
               :class="isArtistSelected(artist.id) ? 'font-semibold' : ''"
             >{{ artist.name }}</span>
             <span v-if="isArtistUsedElsewhere(artist.id)" class="text-[10px] text-ditto-subtext text-center">Already selected</span>
+            <!-- Music builder only: artists already paid up for time-synced lyrics (BA-179) -->
+            <span v-if="context === 'music' && isTslActivated(artist.id)" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#e6fbf1] text-[#0f8a4f]">Lyrics active</span>
           </button>
 
           <!-- Empty state -->
@@ -402,6 +404,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { mockArtists } from '../../../data/videoMockData'
+import { isTslActivated } from '../../../data/timedLyrics'
 
 interface ArtistEntry {
   id: string

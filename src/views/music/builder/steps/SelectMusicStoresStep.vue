@@ -45,6 +45,11 @@
         <svg class="w-3.5 h-3.5 text-warning flex-shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
         Your motion artwork only delivers to Apple Music — it won't be used unless Apple Music is selected.
       </p>
+      <!-- Time-synced lyrics need Musixmatch. A notice only: it never blocks the release. -->
+      <p v-if="needsMusixmatch" class="text-xs text-[#92400e] bg-warning/15 rounded-lg px-3 py-2 mt-4 flex items-start gap-2">
+        <svg class="w-3.5 h-3.5 text-warning flex-shrink-0 mt-0.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+        <span>You have added time-synced lyrics for your track(s), which requires Musixmatch distribution. Please select Musixmatch to enable this feature.</span>
+      </p>
     </div>
 
     <!-- ── Advanced stores ── -->
@@ -147,9 +152,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { standardStores, advancedStores, beatportLabels, beatportGenres } from '../../../../data/releaseBuilderMockData'
 import type { ReleaseBuilderForm } from '../ReleaseBuilderView.vue'
+import { tslTracks } from '../../../../data/timedLyrics'
 
 const props = defineProps<{ form: ReleaseBuilderForm }>()
 
@@ -183,6 +189,7 @@ const applyFilter = (mode: 'all' | 'streaming' | 'download') => {
 }
 
 const isOn = (id: string) => props.form.selectedStores.includes(id)
+const needsMusixmatch = computed(() => tslTracks(props.form.tracks).length > 0 && !isOn('musixmatch'))
 const toggleStore = (id: string) => {
   const i = props.form.selectedStores.indexOf(id)
   if (i >= 0) props.form.selectedStores.splice(i, 1)

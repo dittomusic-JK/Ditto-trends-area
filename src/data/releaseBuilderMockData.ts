@@ -55,8 +55,10 @@ export interface BuilderTrack {
   addLyrics: boolean
   /** Lyrics text, when the user supplies their own */
   lyrics: string
-  /** Paid add-on: time-synced lyrics (DC-137). Price per track, see TIMED_LYRICS_PRICE */
+  /** Paid add-on: time-synced lyrics (BA-179). Charged per artist, see TIMED_LYRICS_PRICE */
   timedLyrics: boolean
+  /** The artist the lyrics are tied to (and charged against). See data/timedLyrics.ts */
+  timedLyricsArtistId: string | null
   timedLyricsSource: 'own' | 'generate'
   /** Already bought on a previous order for this track: control is locked on */
   timedLyricsPurchased: boolean
@@ -74,7 +76,7 @@ export interface BuilderTrack {
   metadataTouched: boolean
 }
 
-/** Time-synced lyrics, per track. Price is a placeholder until pricing is agreed (DC-137). */
+/** Time-synced lyrics, per artist. Price is a placeholder until pricing is agreed (BA-179). */
 export const TIMED_LYRICS_PRICE = 15
 
 export const makeBuilderTrack = (id: string, title: string, duration: string, durationSec: number, audioFile: string): BuilderTrack => ({
@@ -92,6 +94,7 @@ export const makeBuilderTrack = (id: string, title: string, duration: string, du
   addLyrics: false,
   lyrics: '',
   timedLyrics: false,
+  timedLyricsArtistId: null,
   timedLyricsSource: 'generate',
   timedLyricsPurchased: false,
   fingerprint: false,
