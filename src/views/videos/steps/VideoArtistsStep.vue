@@ -387,7 +387,7 @@
           >Cancel</button>
           <button
             @click="addNewArtist"
-            :disabled="!canAddNewArtist"
+            :aria-disabled="!canAddNewArtist"
             :class="[
               'w-[160px] h-[52px] rounded-full text-sm font-medium transition-all',
               canAddNewArtist
@@ -398,11 +398,15 @@
         </div>
       </div>
     </div>
+
+    <!-- Says what's missing when the greyed-out Add Artist button is tapped -->
+    <Toast :visible="addBlockedToast.visible" :message="addBlockedToast.message" type="warning" @close="addBlockedToast.visible = false" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, reactive, onUnmounted } from 'vue'
+import Toast from '../../../components/ui/Toast.vue'
 import { mockArtists } from '../../../data/videoMockData'
 import { isTslActivated } from '../../../data/timedLyrics'
 
@@ -538,8 +542,25 @@ const toggleSection = (key: 'showFeatured' | 'showRemixer') => {
   emit('update:artists', updated)
 }
 
+const addBlockedToast = reactive({ visible: false, message: '' })
+let addBlockedTimer: ReturnType<typeof setTimeout> | undefined
+const showAddBlockedToast = (message: string) => {
+  addBlockedToast.message = message
+  addBlockedToast.visible = true
+  clearTimeout(addBlockedTimer)
+  addBlockedTimer = setTimeout(() => { addBlockedToast.visible = false }, 4000)
+}
+onUnmounted(() => clearTimeout(addBlockedTimer))
+
 const addNewArtist = () => {
-  if (!canAddNewArtist.value) return
+  // The button looks disabled but still takes the tap, so it can say what's missing
+  if (!canAddNewArtist.value) {
+    showAddBlockedToast(!newArtistName.value.trim()
+      ? 'Add an artist name to continue.'
+      : 'Add a Spotify ID, or tick the box to generate a new one.')
+    return
+  }
+  addBlockedToast.visible = false
 
   const name = newArtistName.value.trim()
   const id = 'new_' + Date.now()
