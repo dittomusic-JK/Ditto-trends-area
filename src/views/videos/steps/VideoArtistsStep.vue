@@ -255,7 +255,7 @@
             >{{ artist.name }}</span>
             <span v-if="isArtistUsedElsewhere(artist.id)" class="text-[10px] text-ditto-subtext text-center">Already selected</span>
             <!-- Music builder only: artists already paid up for time-synced lyrics (BA-179) -->
-            <span v-if="context === 'music' && isTslActivated(artist.id)" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#e6fbf1] text-[#0f8a4f]">Lyrics active</span>
+            <span v-if="context === 'music' && isTslActivated(artist.id)" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#e6fbf1] text-[#0f8a4f]">Lyrics unlocked</span>
           </button>
 
           <!-- Empty state -->

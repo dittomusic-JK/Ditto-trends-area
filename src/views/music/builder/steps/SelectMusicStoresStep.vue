@@ -48,7 +48,7 @@
       <!-- Time-synced lyrics need Musixmatch. A notice only: it never blocks the release. -->
       <p v-if="needsMusixmatch" class="text-xs text-[#92400e] bg-warning/15 rounded-lg px-3 py-2 mt-4 flex items-start gap-2">
         <svg class="w-3.5 h-3.5 text-warning flex-shrink-0 mt-0.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
-        <span>You have added time-synced lyrics for your track(s), which requires Musixmatch distribution. Please select Musixmatch to enable this feature.</span>
+        <span>Your time-synced lyrics are delivered through Musixmatch. Select Musixmatch so they can go live.</span>
       </p>
     </div>
 

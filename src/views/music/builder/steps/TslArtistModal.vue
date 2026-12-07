@@ -7,7 +7,7 @@
   <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/10 backdrop-blur-[2px]" @click.self="emit('close')">
     <div role="dialog" aria-modal="true" aria-labelledby="tsl-artist-title" class="bg-white rounded-2xl shadow-2xl w-[460px] max-w-[90vw] max-h-[92vh] overflow-y-auto flex flex-col gap-4 p-6">
       <div class="flex items-start justify-between gap-4">
-        <h3 id="tsl-artist-title" class="font-bold text-[22px] text-ditto-text tracking-[-0.03em] leading-tight">Select artist for time-synced lyrics</h3>
+        <h3 id="tsl-artist-title" class="font-bold text-[22px] text-ditto-text tracking-[-0.03em] leading-tight">Select artist</h3>
         <button @click="emit('close')" aria-label="Close" class="text-ditto-subtext hover:text-ditto-text p-1 -m-1 rounded-md transition-colors flex-shrink-0">
           <svg class="w-[18px] h-[18px]" viewBox="0 0 18 18" fill="none"><path d="M2 2L16 16M16 2L2 16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         </button>
@@ -15,7 +15,7 @@
 
       <!-- Copy: draft, to be confirmed by Mark (TBD in the spec) -->
       <p class="text-sm text-ditto-text -mt-2">
-        Time-synced lyrics are bought once per artist. Pick the artist this track belongs to. It's £{{ TIMED_LYRICS_PRICE }} the first time, then free on every release with that artist.
+        Time-synced lyrics have a one-time cost of £{{ TIMED_LYRICS_PRICE }} per artist. After that, they're free on every future release with this artist.
       </p>
 
       <div class="relative">
@@ -47,7 +47,7 @@
           </div>
           <span class="text-[13px] text-center leading-tight max-w-[92px] break-words" :class="selected === artist.id ? 'font-semibold' : ''">{{ artist.name }}</span>
           <span class="flex flex-wrap items-center justify-center gap-1">
-            <span v-if="isTslActivated(artist.id)" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#e6fbf1] text-[#0f8a4f]">Lyrics active</span>
+            <span v-if="isTslActivated(artist.id)" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#e6fbf1] text-[#0f8a4f]">Unlocked</span>
             <span v-if="artist.plan" class="bg-[#2680eb] text-white text-[10px] font-medium px-2 py-0.5 rounded-sm">Plan</span>
           </span>
         </button>
@@ -61,8 +61,15 @@
       <p class="text-xs text-ditto-subtext min-h-[32px]">
         <template v-if="!selectedArtist">Select one artist to continue.</template>
         <template v-else>
-          <strong class="text-ditto-text font-semibold">{{ selectedArtist.name }}</strong>
-          {{ isTslActivated(selectedArtist.id) ? 'already has time-synced lyrics, so there is nothing to pay.' : `will be added to your order for £${TIMED_LYRICS_PRICE}.` }}
+          <template v-if="isTslActivated(selectedArtist.id)">
+            <strong class="text-ditto-text font-semibold">{{ selectedArtist.name }}</strong>
+            already has time-synced lyrics unlocked, so there's nothing to pay.
+          </template>
+          <template v-else>
+            Time-synced lyrics for
+            <strong class="text-ditto-text font-semibold">{{ selectedArtist.name }}</strong>
+            will be added to your order for £{{ TIMED_LYRICS_PRICE }}.
+          </template>
           <template v-if="!onTrack(selectedArtist.id)">They'll also be added to this track as a primary artist.</template>
         </template>
       </p>

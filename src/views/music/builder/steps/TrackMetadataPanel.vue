@@ -184,7 +184,7 @@
         <div class="min-w-0 flex-1">
           <p class="text-sm font-semibold text-ditto-text">Time-synced lyrics</p>
           <p class="text-xs text-ditto-subtext mt-1.5 leading-relaxed">
-            Let listeners follow your lyrics in real time on Spotify, Apple Music and YouTube Music. Lyrics are delivered through Musixmatch, so you'll need a Musixmatch account first. It's free and takes a couple of minutes.
+            Fans can follow your lyrics in real time on Spotify, Apple Music and YouTube Music<template v-if="!tslState.isRls"> for a one-time cost of £{{ TIMED_LYRICS_PRICE }} per artist</template>. You'll need a free Musixmatch account first.
           </p>
         </div>
         <button
@@ -212,7 +212,7 @@
           </div>
           <p class="text-xs text-ditto-subtext mt-1.5 leading-relaxed">
             <template v-if="track.timedLyricsPurchased">Time-synced lyrics are already included for this track.</template>
-            <template v-else>Make your music more engaging and accessible to listeners by allowing them to follow the lyrics in real time while listening to the track. You can submit lyrics yourself or we will generate them from the audio.</template>
+            <template v-else>Let fans follow your lyrics in real time on Spotify, Apple Music and YouTube Music. Add your own, or we'll auto-generate them from the audio.</template>
           </p>
           <p v-if="justConnected" class="text-xs font-medium text-[#0f8a4f] mt-2 flex items-center gap-1.5">
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
@@ -223,7 +223,7 @@
       </div>
       <!-- Secondary choice once it's on -->
       <div v-if="track.timedLyrics && !track.timedLyricsPurchased" class="mt-4 pt-4 border-t border-ditto-purple/15">
-        <p class="text-xs font-medium text-ditto-subtext mb-2">Where should the lyrics come from?</p>
+        <p class="text-xs font-medium text-ditto-subtext mb-2">How should we get your lyrics?</p>
         <div class="grid sm:grid-cols-2 gap-2">
           <button
             type="button"
@@ -234,7 +234,7 @@
               <span :class="['w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0', track.timedLyricsSource === 'generate' ? 'border-ditto-purple' : 'border-gray-300']"><span v-if="track.timedLyricsSource === 'generate'" class="w-2 h-2 rounded-full bg-ditto-purple"></span></span>
               Generate from audio
             </span>
-            <span class="block text-[11px] text-ditto-subtext mt-1 pl-6">We transcribe and time the lyrics for you. You'll get to review them.</span>
+            <span class="block text-[11px] text-ditto-subtext mt-1 pl-6">We transcribe and time-sync the lyrics for you.</span>
           </button>
           <button
             type="button"
@@ -243,23 +243,23 @@
           >
             <span class="flex items-center gap-2 text-sm font-medium text-ditto-text">
               <span :class="['w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0', track.timedLyricsSource === 'own' ? 'border-ditto-purple' : 'border-gray-300']"><span v-if="track.timedLyricsSource === 'own'" class="w-2 h-2 rounded-full bg-ditto-purple"></span></span>
-              Use my lyrics
+              Add them myself
             </span>
-            <span class="block text-[11px] text-ditto-subtext mt-1 pl-6">{{ track.lyrics.trim() ? 'We time the lyrics you\'ve added above.' : 'Opens the lyrics field so you can paste them in.' }}</span>
+            <span class="block text-[11px] text-ditto-subtext mt-1 pl-6">We time-sync the lyrics you add.</span>
           </button>
         </div>
 
         <!-- Artist the lyrics are tied to (subscribers only: RLS gets it free with no artist step) -->
         <template v-if="!tslState.isRls">
-          <p class="text-xs font-medium text-ditto-subtext mt-4 mb-2">Artist for time-synced lyrics</p>
+          <p class="text-xs font-medium text-ditto-subtext mt-4 mb-2">Artist</p>
           <div v-if="tslArtist" class="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3">
             <span class="w-9 h-9 rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0" :style="{ backgroundColor: tslArtist.color }">{{ tslArtist.name.charAt(0) }}</span>
             <span class="min-w-0 flex-1">
               <span class="flex items-center flex-wrap gap-x-2 gap-y-1">
                 <span class="text-sm font-medium text-ditto-text truncate">{{ tslArtist.name }}</span>
-                <span v-if="tslArtist.activated" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#e6fbf1] text-[#0f8a4f]">Lyrics active</span>
+                <span v-if="tslArtist.activated" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#e6fbf1] text-[#0f8a4f]">Lyrics unlocked</span>
               </span>
-              <span class="block text-[11px] text-ditto-subtext mt-0.5">{{ tslArtist.activated ? 'Already paid for this artist, so there is nothing to pay.' : `£${TIMED_LYRICS_PRICE} added to your order. Free on later releases with this artist.` }}</span>
+              <span class="block text-[11px] text-ditto-subtext mt-0.5">{{ tslArtist.activated ? 'Time-sync lyrics are now free for this artist.' : `£${TIMED_LYRICS_PRICE} added to your order. Free on all future releases with this artist.` }}</span>
             </span>
             <button type="button" @click="showTslArtistModal = true" class="flex-shrink-0 text-xs font-medium text-ditto-purple hover:underline">Change</button>
           </div>
@@ -267,7 +267,7 @@
           <div v-else role="alert" class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#ee404c]/30 bg-[#ee404c]/10 px-3.5 py-3">
             <div class="flex items-start gap-2 min-w-0 flex-1">
               <svg class="w-4 h-4 text-[#d92121] flex-shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>
-              <p class="text-xs text-ditto-text leading-relaxed">You have added time-synced lyrics to your track. Please select an artist that you want it to be associated with.</p>
+              <p class="text-xs text-ditto-text leading-relaxed">Select an artist to unlock time-synced lyrics for this track.</p>
             </div>
             <button type="button" @click="showTslArtistModal = true" class="flex-shrink-0 px-3.5 py-1.5 rounded-full border border-gray-200 bg-white text-xs font-medium text-ditto-text hover:border-ditto-purple hover:text-ditto-purple transition-colors">Select artist</button>
           </div>
