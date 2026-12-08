@@ -148,24 +148,15 @@
                 <p class="text-sm font-semibold text-ditto-text truncate">{{ track.title }}<span v-if="track.version" class="font-normal text-ditto-subtext"> ({{ track.version }})</span></p>
                 <span v-if="track.explicit" class="flex-shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold bg-ditto-text text-white leading-none" title="Explicit">E</span>
                 <span v-if="trackAiPill(track)" class="flex-shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-ditto-purple/10 text-ditto-purple" :title="aiCreditLabels(track).join(', ')">{{ trackAiPill(track) }}</span>
+                <span v-if="hasTimedLyrics(track)" class="flex-shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-ditto-purple/10 text-ditto-purple">Time-synced lyrics</span>
                 <WarnDot v-if="!isTrackMetadataComplete(track)" tip="Track metadata incomplete" />
+                <WarnDot v-else-if="isTimedLyricsMissingArtist(track)" tip="Select an artist for time-synced lyrics in Edit track" />
               </div>
               <p class="hidden md:block text-sm text-ditto-purple truncate">{{ trackArtistNames(track) }}</p>
               <span class="text-sm text-ditto-subtext text-right tabular-nums">{{ track.duration }}</span>
             </div>
           </template>
           <p v-else class="px-6 py-5 text-sm text-ditto-subtext flex items-center gap-2">No uploaded tracks yet <WarnDot tip="Tracks not uploaded" /></p>
-          <!-- Time-synced lyrics, per track -->
-          <div v-if="timedLyricsTracks.length" class="px-6 py-3.5 border-t border-gray-100 bg-ditto-light-grey/40">
-            <p class="text-[11px] font-semibold uppercase tracking-wide text-ditto-subtext mb-2">Time-synced lyrics</p>
-            <div v-for="t in timedLyricsTracks" :key="'tl-' + t.id" class="flex items-center justify-between gap-3 text-sm py-1">
-              <span class="text-ditto-text truncate flex items-center gap-2 min-w-0">
-                <span class="truncate">{{ t.title }} <span class="text-ditto-subtext">· {{ tslRow(t).detail }}</span></span>
-                <WarnDot v-if="tslRow(t).missing" tip="Select an artist for time-synced lyrics in Edit track" />
-              </span>
-              <span :class="['flex-shrink-0 text-xs font-semibold', tslRow(t).missing ? 'text-ditto-subtext' : 'text-[#0f8a4f]']">{{ tslRow(t).status }}</span>
-            </div>
-          </div>
         </section>
 
         <!-- Stores + AI disclosure -->
@@ -243,26 +234,6 @@
           </li>
         </ul>
 
-        <div class="mt-5 pt-5 border-t border-gray-100">
-          <p class="text-[11px] font-semibold uppercase tracking-wide text-ditto-subtext mb-3">Paid extras</p>
-          <template v-if="orderLines.length">
-            <div class="space-y-2">
-              <div v-for="line in orderLines" :key="line.label" class="flex items-center justify-between gap-3 text-sm">
-                <span class="text-ditto-subtext flex items-center gap-1.5 min-w-0">
-                  <svg v-if="line.label === 'Priority Distro'" class="w-3.5 h-3.5 text-ditto-purple flex-shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
-                  <span class="truncate">{{ line.label }}</span>
-                </span>
-                <span class="font-semibold text-ditto-text tabular-nums">{{ line.price === 0 ? 'Free' : '£' + line.price }}</span>
-              </div>
-            </div>
-            <div class="flex items-center justify-between border-t border-gray-100 pt-3 mt-3">
-              <span class="text-sm font-bold text-ditto-text">Total</span>
-              <span class="font-satoshi font-black text-xl tracking-[-0.02em] text-ditto-text tabular-nums">£{{ orderTotal }}</span>
-            </div>
-          </template>
-          <p v-else class="text-sm text-ditto-subtext">None — everything here is included with your plan.</p>
-        </div>
-
         <button
           @click="$emit('complete')"
           :disabled="hasErrors"
@@ -275,7 +246,7 @@
           Complete Release
         </button>
         <p class="text-[11px] text-ditto-subtext text-center mt-3 leading-relaxed">
-          {{ hasErrors ? 'Fix the stages marked above to complete your release.' : (orderLines.length ? 'Paid extras are added to your basket on completion.' : 'You can come back and edit any stage before completing.') }}
+          {{ hasErrors ? 'Fix the stages marked above to complete your release.' : (hasPaidExtras ? 'Paid extras are added to your basket on completion.' : 'You can come back and edit any stage before completing.') }}
         </p>
       </aside>
     </div>
@@ -285,7 +256,7 @@
 <script setup lang="ts">
 import { computed, defineComponent, h } from 'vue'
 import { standardStores, chartRegions, computeReleaseType, isTrackMetadataComplete } from '../../../../data/releaseBuilderMockData'
-import { tslState, tslArtistId, isTslActivated, artistName, tslOrderLines } from '../../../../data/timedLyrics'
+import { tslState, tslArtistId, tslOrderLines } from '../../../../data/timedLyrics'
 import type { BuilderTrack } from '../../../../data/releaseBuilderMockData'
 import type { ReleaseBuilderForm } from '../ReleaseBuilderView.vue'
 
@@ -419,7 +390,7 @@ const extrasLabel = computed(() => {
   if (props.form.releaseProtection) extras.push('Release protection')
   if (props.form.advancedStores.includes('youtube-content-id')) extras.push('YouTube Content ID & Shorts')
   if (props.form.advancedStores.includes('beatport')) extras.push('Beatport label')
-  if (tslOrderLines(props.form.tracks).length || timedLyricsTracks.value.some(t => !tslRow(t).missing)) extras.push('Time-synced lyrics')
+  if (props.form.tracks.some(hasTimedLyrics)) extras.push('Time-synced lyrics')
   return extras.length ? extras.join(', ') : 'N/A'
 })
 
@@ -447,31 +418,18 @@ const aiTaggedTracks = computed(() => props.form.tracks.filter(t => aiCreditLabe
 
 const selectedStoreDefs = computed(() => standardStores.filter(s => props.form.selectedStores.includes(s.id)))
 
-const timedLyricsTracks = computed(() => props.form.tracks.filter(t => t.timedLyrics || t.timedLyricsPurchased))
+// Review shows what is on the release, not what it costs (as the current builder):
+// a track with time-synced lyrics gets a tag in the tracklist. Prices are in the basket.
+const isTimedLyricsMissingArtist = (t: BuilderTrack) =>
+  !!t.timedLyrics && !t.timedLyricsPurchased && !tslState.isRls && !tslArtistId(t)
+const hasTimedLyrics = (t: BuilderTrack) =>
+  !!(t.timedLyrics || t.timedLyricsPurchased) && !isTimedLyricsMissingArtist(t)
 
-// One line per track: who the lyrics are tied to and where they come from. The price
-// sits in Paid extras, once per artist.
-const tslRow = (t: BuilderTrack): { detail: string; status: string; missing: boolean } => {
-  if (t.timedLyricsPurchased) return { detail: 'already purchased', status: 'Included', missing: false }
-  const source = t.timedLyricsSource === 'own' ? 'your lyrics' : 'generated from audio'
-  if (tslState.isRls) return { detail: source, status: 'Free', missing: false }
-  const id = tslArtistId(t)
-  if (!id) return { detail: 'no artist selected', status: 'Not added', missing: true }
-  return { detail: `${artistName(t, id)}, ${source}`, status: isTslActivated(id) ? 'Included' : 'In paid extras', missing: false }
-}
-
-const orderLines = computed(() => {
-  const lines: { label: string; price: number }[] = []
-  if (props.form.distributionType === 'priority') lines.push({ label: 'Priority Distro', price: 40 })
-  for (const id of props.form.chartRegions) {
-    const region = chartRegions.find(r => r.id === id)
-    if (region) lines.push({ label: `Chart registration — ${region.label}`, price: region.price })
-  }
-  if (props.form.preReleaseDownloads) lines.push({ label: 'Pre-release downloads', price: 40 })
-  if (props.form.advancedStores.includes('beatport')) lines.push({ label: 'Beatport Distribution & Label Setup', price: 49 })
-  for (const line of tslOrderLines(props.form.tracks)) lines.push({ label: line.label, price: line.price })
-  return lines
-})
-
-const orderTotal = computed(() => orderLines.value.reduce((s, l) => s + l.price, 0))
+// Only decides the line under the button; no prices are shown on this stage
+const hasPaidExtras = computed(() =>
+  props.form.distributionType === 'priority' ||
+  props.form.chartRegions.length > 0 ||
+  props.form.preReleaseDownloads ||
+  props.form.advancedStores.includes('beatport') ||
+  tslOrderLines(props.form.tracks).some(l => l.price > 0))
 </script>
