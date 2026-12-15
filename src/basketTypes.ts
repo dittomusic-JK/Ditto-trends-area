@@ -12,11 +12,16 @@ export type ServiceName =
 
 export interface BasketRelease {
   id: string
+  /** Music release unless set */
+  kind?: 'music' | 'video'
   title: string
-  releaseType: ReleaseType
+  releaseType: ReleaseType | 'Video'
   releaseDate: string
+  /** Music: release artwork. Video: the thumbnail, shown cropped square. */
   artwork?: string
   isFree: boolean
+  /** Video: pre-plan artists on the release, moved onto the video subscription at checkout (BA-203) */
+  videoPrePlanArtistIds?: string[]
 }
 
 export interface BasketService {

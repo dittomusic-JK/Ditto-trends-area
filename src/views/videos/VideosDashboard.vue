@@ -194,33 +194,6 @@
 
     <div class="h-8"></div>
 
-    <!-- No video distribution on the account: the bolt-on paywall comes first -->
-    <Teleport to="body">
-      <div v-if="showPaywall" class="fixed inset-0 z-[100] bg-black/40 flex items-center justify-center p-4" @click.self="showPaywall = false">
-        <div class="w-full max-w-md bg-white rounded-3xl shadow-xl overflow-hidden">
-          <div class="px-7 pt-7 pb-6" style="background: linear-gradient(135deg, #5f1fff, #8640f4, #a855f7)">
-            <p class="text-[10px] font-bold uppercase tracking-[1.6px] text-white/70 mb-2">Video distribution</p>
-            <h3 class="font-satoshi font-black tracking-[-0.03em] text-2xl text-white leading-tight">Add video to your plan</h3>
-            <p class="text-sm text-white/80 mt-2 leading-relaxed">Unlimited music videos to the stores that matter, on top of your <strong class="text-white">{{ planLabel }}</strong> plan.</p>
-            <p class="mt-4 font-satoshi font-black text-white text-4xl tracking-[-0.03em]">£{{ VIDEO_ADDON_PRICE }}<span class="text-base font-semibold text-white/80 tracking-normal"> /year</span></p>
-          </div>
-          <div class="px-7 py-6">
-            <ul class="space-y-2.5 text-sm text-ditto-text">
-              <li v-for="line in paywallPoints" :key="line" class="flex items-start gap-2.5">
-                <svg class="w-4 h-4 text-ditto-purple flex-shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                {{ line }}
-              </li>
-            </ul>
-            <div class="flex flex-col gap-2.5 mt-6">
-              <button @click="addVideoDistribution" class="w-full h-12 rounded-full bg-ditto-purple btn-pop-purple text-white text-sm font-semibold hover:opacity-95 transition-opacity">Add for £{{ VIDEO_ADDON_PRICE }}/year</button>
-              <button @click="showPaywall = false; emit('open-subscriptions')" class="w-full h-12 rounded-full border border-gray-200 text-sm font-medium text-ditto-text hover:bg-ditto-light-grey transition-colors">Compare plans</button>
-            </div>
-            <p class="text-xs text-ditto-subtext text-center mt-4">Prorated to your renewal. Cancel anytime.</p>
-          </div>
-        </div>
-      </div>
-    </Teleport>
-
     <!-- Create Video Modal -->
     <CreateReleaseModal
       v-if="showCreateModal"
@@ -262,6 +235,7 @@
     :preselect-store="builderPreselectStore"
     @back="currentView = 'list'"
     @manage-channels="openChannels"
+    @navigate="emit('navigate', $event)"
   />
   <VevoChannelsView
     v-else-if="currentView === 'channels'"
@@ -287,8 +261,7 @@ import VevoChannelsView from './VevoChannelsView.vue'
 import { videoReleases, existingVevoChannels } from '../../data/videoMockData'
 import type { VideoRelease } from '../../data/videoMockData'
 import { useDemoUser } from '../../composables/useDemoUser'
-import { accountPlan } from '../../data/accountPlan'
-import { hasVideoDistribution, VIDEO_ADDON_PRICE } from '../../data/subscriptionMockData'
+import { videoBuilderSession } from '../../data/videoBuilderSession'
 
 const props = defineProps<{
   autoOpenCreate?: boolean
@@ -301,33 +274,20 @@ const emit = defineEmits<{
   (e: 'view-consumed'): void
   (e: 'view-analytics', video: VideoRelease): void
   (e: 'open-subscriptions'): void
+  (e: 'navigate', section: string): void
 }>()
 
-// Video distribution is a plan bolt-on (or part of Ultimate); without it, Create Video shows the paywall
-const showPaywall = ref(false)
-const planLabel = computed(() => accountPlan.planId === 'label' ? `Label ${accountPlan.labelArtists}` : accountPlan.planId.charAt(0).toUpperCase() + accountPlan.planId.slice(1))
-const paywallPoints = [
-  'Unlimited video releases, all year',
-  'Spotify, Apple Music, VEVO, TIDAL and Amazon Music',
-  'VEVO channel setup included',
-  'Video analytics alongside your music',
-]
-const startCreate = () => {
-  if (hasVideoDistribution(accountPlan)) showCreateModal.value = true
-  else showPaywall.value = true
-}
-const addVideoDistribution = () => {
-  accountPlan.videoAddon = true
-  showPaywall.value = false
-  showCreateModal.value = true
-}
+// Anyone can start a video release. The video subscription is checked when the
+// release is completed (BA-203), so there is no paywall in front of the builder.
+const startCreate = () => { showCreateModal.value = true }
 
 const { isNewUser } = useDemoUser()
 
 const searchQuery = ref('')
 const activeStatus = ref('all')
 const showCreateModal = ref(false)
-const currentView = ref<'list' | 'builder' | 'detail' | 'channels'>('list')
+// "Back to release" from the subscription or We are live screens reopens the parked release
+const currentView = ref<'list' | 'builder' | 'detail' | 'channels'>(videoBuilderSession.resume && videoBuilderSession.draft ? 'builder' : 'list')
 
 // VEVO channels catalogue (edit / delete), shared with the builder's channel picker
 const vevoChannels = existingVevoChannels
@@ -355,7 +315,13 @@ const openVideo = (video: VideoRelease) => {
   openedVideo.value = video
   currentView.value = 'detail'
 }
-const builderTitle = ref('')
+const builderTitle = ref(videoBuilderSession.resume && videoBuilderSession.draft ? videoBuilderSession.draft.title : '')
+// Arriving any other way drops a parked release, so its notice doesn't linger on the subscription page
+if (!videoBuilderSession.resume) {
+  videoBuilderSession.draft = null
+  videoBuilderSession.notice = null
+  videoBuilderSession.seatsNeeded = 0
+}
 
 // Local copy so drafts can be deleted from the catalog
 const videos = ref<VideoRelease[]>([...videoReleases])

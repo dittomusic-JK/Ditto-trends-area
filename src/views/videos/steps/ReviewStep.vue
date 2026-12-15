@@ -1,11 +1,11 @@
 <template>
-  <!-- Stage 5 (BA-172). Structure and classes mirror the music builder's
-       ReviewMusicReleaseStep: error banner, hero card, schedule tiles, details
-       grid, section cards and the summary rail with Complete Release. -->
+  <!-- Stage 5 (BA-172). Error banner, assets issues (BA-173), hero card, schedule
+       tiles, details grid and stores. No summary rail: the stage bar and the error
+       banner already say what needs fixing, and Complete Release sits in the footer. -->
   <div>
     <!-- Error banner: names every stage with validation errors -->
     <div v-if="errorStages.length" class="rounded-xl border border-[#f5c451]/70 bg-[#fdf1cc] text-ditto-text text-sm font-semibold text-center px-6 py-3.5 mb-8">
-      There are errors on {{ errorStagesLabel }} of the release builder.
+      There are errors on {{ errorStagesLabel }} of the video builder.
       <button class="underline underline-offset-2 hover:opacity-80" @click="$emit('goToStep', errorStages[0])">Repair</button> to complete your release.
     </div>
 
@@ -14,9 +14,41 @@
       <p class="text-sm text-ditto-subtext mt-1.5">Check everything over before it goes to stores. You can still edit any stage.</p>
     </div>
 
-    <div class="grid lg:grid-cols-[minmax(0,1fr)_320px] gap-6 lg:gap-8 items-start">
-      <!-- ── Main column ── -->
+    <div>
       <div class="space-y-6 min-w-0">
+
+        <!-- Assets Issues (BA-173): unwanted elements found in the video, thumbnail or
+             artwork. A warning only, the release can still be completed. -->
+        <section v-if="assetIssues.length" class="rounded-2xl border border-[#f5c451]/70 bg-[#fdf1cc]/40 p-6" data-testid="assets-issues">
+          <div class="flex items-start gap-3.5">
+            <span class="w-9 h-9 rounded-full bg-warning text-white flex items-center justify-center flex-shrink-0">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+                <div>
+                  <h3 class="font-satoshi font-black text-lg tracking-[-0.02em] text-ditto-text">{{ assetIssues.length }} {{ assetIssues.length === 1 ? 'Issue' : 'Issues' }} Detected</h3>
+                  <p class="text-sm text-ditto-text mt-0.5">Your assets may be rejected by some stores.</p>
+                </div>
+                <button class="px-4 py-2 rounded-full border border-gray-300 bg-white text-xs font-semibold text-ditto-text hover:border-ditto-purple hover:text-ditto-purple transition-colors flex-shrink-0" @click="$emit('goToStep', 0)">Review your uploads</button>
+              </div>
+
+              <div class="mt-4 grid gap-x-8 gap-y-4" :class="issueGroups.length > 1 ? 'sm:grid-cols-2 lg:grid-cols-3' : ''">
+                <div v-for="group in issueGroups" :key="group.asset" class="min-w-0">
+                  <p class="text-[11px] font-semibold uppercase tracking-wide text-ditto-subtext mb-1.5">{{ group.label }}</p>
+                  <ul class="space-y-1.5">
+                    <li v-for="message in group.messages" :key="message" class="flex items-start gap-2 text-sm text-ditto-text">
+                      <span class="mt-[7px] w-1.5 h-1.5 rounded-full bg-warning flex-shrink-0"></span>
+                      <span>{{ message }}</span>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <p class="text-xs text-ditto-subtext mt-4 pt-4 border-t border-[#f5c451]/50">You can still complete this release. However, we recommend fixing these issues to avoid rejection.</p>
+            </div>
+          </div>
+        </section>
 
         <!-- Release hero: thumbnail, identity, schedule and details -->
         <section class="rounded-2xl border border-gray-200 p-6 lg:p-7">
@@ -124,43 +156,6 @@
         </section>
       </div>
 
-      <!-- ── Summary rail ── -->
-      <aside class="lg:sticky lg:top-24 rounded-2xl border border-gray-200 p-6">
-        <h3 class="font-satoshi font-black text-lg tracking-[-0.02em] text-ditto-text">Summary</h3>
-        <p class="text-xs text-ditto-subtext mt-0.5">{{ videoTypeLabel }} · {{ formData.stores.selected.length }} {{ formData.stores.selected.length === 1 ? 'store' : 'stores' }}</p>
-
-        <ul class="mt-5 -mx-2 space-y-0.5">
-          <li v-for="stage in stages" :key="stage.index">
-            <button class="w-full flex items-center justify-between gap-3 px-2 py-2 rounded-lg hover:bg-ditto-light-grey text-left transition-colors group" @click="$emit('goToStep', stage.index)">
-              <span class="flex items-center gap-2.5 text-sm">
-                <span v-if="stage.error" class="w-5 h-5 rounded-full bg-warning text-white flex items-center justify-center flex-shrink-0">
-                  <svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
-                </span>
-                <span v-else class="w-5 h-5 rounded-full bg-[#e6fbf1] text-[#0f8a4f] flex items-center justify-center flex-shrink-0">
-                  <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                </span>
-                <span :class="stage.error ? 'font-semibold text-ditto-text' : 'text-ditto-text'">{{ stage.label }}</span>
-              </span>
-              <span :class="['text-xs', stage.error ? 'font-semibold text-[#92400e]' : 'text-ditto-subtext opacity-0 group-hover:opacity-100 transition-opacity']">{{ stage.error ? 'Needs attention' : 'Edit' }}</span>
-            </button>
-          </li>
-        </ul>
-
-        <button
-          @click="$emit('complete')"
-          :disabled="hasErrors"
-          :class="[
-            'mt-6 w-full flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold rounded-full transition-all',
-            hasErrors ? 'bg-[#aaaacc]/40 text-white cursor-not-allowed' : 'bg-ditto-purple btn-pop-purple text-white hover:opacity-95'
-          ]"
-        >
-          <svg v-if="hasErrors" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          Complete Release
-        </button>
-        <p class="text-[11px] text-ditto-subtext text-center mt-3 leading-relaxed">
-          {{ hasErrors ? 'Fix the stages marked above to complete your release.' : 'Completing adds this release to your basket.' }}
-        </p>
-      </aside>
     </div>
   </div>
 </template>
@@ -215,6 +210,8 @@ interface FormData {
     releaseDate: Date | null
     timedRelease: boolean
     releaseTime: { hour: string; minute: string; zone: string }
+    countryRestrictions: boolean
+    restrictedCountries: string[]
     hasOriginalDate: boolean
     originalReleaseDate: Date | null
   }
@@ -231,15 +228,30 @@ interface FormData {
   }
 }
 
-const props = defineProps<{
+export interface AssetIssue {
+  asset: 'video' | 'thumbnail' | 'artwork'
+  /** Warning message, worded per BA-173 */
+  message: string
+}
+
+const props = withDefaults(defineProps<{
   formData: FormData
   stepErrors: boolean[]
-}>()
+  /** Unwanted elements found by the stage 1 check (BA-173) */
+  assetIssues?: AssetIssue[]
+}>(), { assetIssues: () => [] })
 
 defineEmits<{
   (e: 'goToStep', index: number): void
-  (e: 'complete'): void
 }>()
+
+// Issues listed under the asset they were found in
+const assetLabels: Record<AssetIssue['asset'], string> = { video: 'Video file', thumbnail: 'Thumbnail', artwork: 'Artwork' }
+const issueGroups = computed(() =>
+  (['video', 'thumbnail', 'artwork'] as const)
+    .map(asset => ({ asset, label: assetLabels[asset], messages: props.assetIssues.filter(i => i.asset === asset).map(i => i.message) }))
+    .filter(group => group.messages.length)
+)
 
 // Same warning dot as the music builder's Review (hover shows the reason)
 const WarnDot = defineComponent({
@@ -255,17 +267,12 @@ const WarnDot = defineComponent({
 const errorStages = computed(() =>
   props.stepErrors.map((err, i) => (err && i < 4 ? i : -1)).filter(i => i !== -1)
 )
-const hasErrors = computed(() => errorStages.value.length > 0)
-
 // "Stage 2" / "Stage 1, 2, 3 and 4" (wording per BA-172)
 const errorStagesLabel = computed(() => {
   const nums = errorStages.value.map(i => i + 1)
   if (nums.length === 1) return `Stage ${nums[0]}`
   return `Stage ${nums.slice(0, -1).join(', ')} and ${nums[nums.length - 1]}`
 })
-
-const stageLabels = ['Upload', 'Details', 'Stores', 'Schedule']
-const stages = computed(() => stageLabels.map((label, index) => ({ label, index, error: !!props.stepErrors[index] })))
 
 // Thumbnail preview from the uploaded file
 const thumbnailUrl = ref('')

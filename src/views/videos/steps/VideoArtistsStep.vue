@@ -21,7 +21,9 @@
             >
               {{ artist.initials.charAt(0) }}
             </div>
+            <span v-if="showPlanLabel(artist.id)" class="absolute -bottom-1 left-1/2 -translate-x-1/2 bg-[#2680eb] text-white text-[10px] font-medium leading-none px-2 py-1 rounded-sm">Plan</span>
             <button
+              v-if="!isVideo || artists.primary.length > 1"
               @click="removeArtist('primary', artist.id)"
               class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-white border border-gray-200 shadow-sm flex items-center justify-center text-ditto-subtext hover:text-error opacity-0 group-hover:opacity-100 transition-opacity"
               aria-label="Remove artist"
@@ -43,6 +45,8 @@
           <span class="text-[13px] text-ditto-purple text-center leading-tight">{{ artists.primary.length ? '+ Add More Artists' : 'Add Artists' }}</span>
         </button>
       </div>
+      <!-- Video builder: a video Plan Artist (or pre-plan) is needed among the primaries -->
+      <p v-if="planArtistMissing" class="text-xs text-error mt-3">Please select at least one Plan Artist.</p>
     </div>
 
     <!-- Featured Artists Toggle -->
@@ -78,6 +82,7 @@
               >
                 {{ artist.initials.charAt(0) }}
               </div>
+              <span v-if="showPlanLabel(artist.id)" class="absolute -bottom-1 left-1/2 -translate-x-1/2 bg-[#2680eb] text-white text-[10px] font-medium leading-none px-2 py-1 rounded-sm">Plan</span>
               <button
                 @click="removeArtist('featured', artist.id)"
                 class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-white border border-gray-200 shadow-sm flex items-center justify-center text-ditto-subtext hover:text-error opacity-0 group-hover:opacity-100 transition-opacity"
@@ -136,6 +141,7 @@
               >
                 {{ artist.initials.charAt(0) }}
               </div>
+              <span v-if="showPlanLabel(artist.id)" class="absolute -bottom-1 left-1/2 -translate-x-1/2 bg-[#2680eb] text-white text-[10px] font-medium leading-none px-2 py-1 rounded-sm">Plan</span>
               <button
                 @click="removeArtist('remixer', artist.id)"
                 class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-white border border-gray-200 shadow-sm flex items-center justify-center text-ditto-subtext hover:text-error opacity-0 group-hover:opacity-100 transition-opacity"
@@ -204,8 +210,8 @@
         <!-- Selection counter -->
         <div class="flex items-center justify-between text-xs text-ditto-subtext -mt-1">
           <span><strong class="text-ditto-text font-semibold">{{ tempSelection.length }}</strong> of {{ maxForType(modalType) }} selected</span>
-          <span v-if="modalType === 'primary'" :class="hasPlanArtist ? 'text-success' : 'text-ditto-subtext'">
-            {{ hasPlanArtist ? 'Plan Artist included' : 'Include at least one Plan Artist' }}
+          <span v-if="modalType === 'primary' && planHint" :class="hasPlanArtist ? 'text-success' : 'text-ditto-subtext'">
+            {{ planHint }}
           </span>
         </div>
 
@@ -241,13 +247,16 @@
               ]"
             >
               {{ artist.initials.charAt(0) }}
-              <!-- Plan badge -->
+              <!-- Plan label: video Plan (or pre-plan) Artists in the video builder, music ones in the music builder -->
               <span
-                v-if="artist.plan && isArtistSelected(artist.id)"
-                class="absolute inset-0 flex items-center justify-center"
-              >
-                <span class="bg-[#2680eb] text-white text-[10px] font-medium px-2.5 py-1 rounded-sm">Plan</span>
-              </span>
+                v-if="showPlanLabelInModal(artist.id)"
+                class="absolute -bottom-1 left-1/2 -translate-x-1/2 bg-[#2680eb] text-white text-[10px] font-medium leading-none px-2.5 py-1 rounded-sm"
+              >Plan</span>
+              <!-- Selected: its place in the order -->
+              <span
+                v-if="isArtistSelected(artist.id)"
+                class="absolute -top-0.5 -right-0.5 w-6 h-6 rounded-full bg-[#2680eb] text-white text-xs font-semibold flex items-center justify-center ring-2 ring-white"
+              >{{ selectionOrder(artist.id) }}</span>
             </div>
             <span
               class="text-[13px] text-center leading-tight max-w-[92px] break-words"
@@ -268,14 +277,46 @@
         <div class="flex justify-center mt-1">
           <button
             @click="confirmArtistSelection"
-            :disabled="tempSelection.length === 0 || (modalType === 'primary' && !hasPlanArtist)"
+            :disabled="!canConfirmSelection"
             :class="[
               'h-[52px] px-9 min-w-[200px] rounded-full text-[15px] font-medium transition-all',
-              tempSelection.length > 0 && (modalType !== 'primary' || hasPlanArtist)
+              canConfirmSelection
                 ? 'bg-ditto-purple text-white hover:opacity-95 active:translate-y-px'
                 : 'bg-gray-300/60 text-gray-400 cursor-not-allowed'
             ]"
           >Add Artists</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Upgrade Artist (video subscribers): no video Plan Artist among the chosen primaries -->
+    <div v-if="showUpgradeModal" class="fixed inset-0 z-[60] flex items-center justify-center bg-black/10 backdrop-blur-[2px]" @click.self="showUpgradeModal = false">
+      <div class="bg-white rounded-2xl shadow-2xl w-[460px] max-w-[90vw] flex flex-col gap-4 p-6" data-testid="upgrade-artist">
+        <h3 class="font-bold text-[22px] text-ditto-text tracking-[-0.03em] leading-tight">No Plan Artist Selected</h3>
+        <p class="text-sm text-ditto-text -mt-2">You need to pick at least one Plan Artist as a Primary Artist, would you like to upgrade one?</p>
+        <div class="grid grid-cols-4 gap-x-3 gap-y-4 py-1">
+          <button v-for="artist in tempSelection" :key="artist.id" class="flex flex-col items-center gap-2 group" @click="upgradeChoice = upgradeChoice === artist.id ? null : artist.id">
+            <div
+              class="relative w-[84px] h-[84px] rounded-full flex items-center justify-center text-white font-bold text-[30px] tracking-[-0.03em] transition-all group-hover:-translate-y-0.5"
+              :style="{ backgroundColor: colorFor(artist.id) }"
+              :class="upgradeChoice === artist.id ? 'ring-[3px] ring-[#2680eb]' : ''"
+            >
+              {{ artist.initials.charAt(0) }}
+              <span v-if="upgradeChoice === artist.id" class="absolute -top-0.5 -right-0.5 w-6 h-6 rounded-full bg-[#2680eb] text-white flex items-center justify-center ring-2 ring-white">
+                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+            </div>
+            <span class="text-[13px] text-center leading-tight max-w-[92px] break-words" :class="upgradeChoice === artist.id ? 'font-semibold' : ''">{{ artist.name }}</span>
+          </button>
+        </div>
+        <p class="text-xs text-ditto-subtext -mt-1">{{ upgradeSeatNote }}</p>
+        <div class="flex justify-center gap-2.5 mt-1">
+          <button @click="showUpgradeModal = false" class="w-[160px] h-[52px] rounded-full border border-gray-300 bg-[#e8e8ff] text-sm text-ditto-text hover:opacity-90 transition-opacity">Go Back</button>
+          <button
+            @click="confirmUpgrade"
+            :disabled="!upgradeChoice"
+            :class="['w-[160px] h-[52px] rounded-full text-sm font-medium transition-all', upgradeChoice ? 'bg-ditto-purple text-white hover:opacity-95' : 'bg-gray-300/60 text-gray-400 cursor-not-allowed']"
+          >Upgrade Artist</button>
         </div>
       </div>
     </div>
@@ -310,7 +351,7 @@
         <div class="border-t border-gray-300 px-5 py-4 flex items-center justify-between">
           <div>
             <span class="text-base text-ditto-text">Make this artist a Plan Artist?</span>
-            <span class="block text-[11px] text-ditto-purple mt-0.5">(1/2 Remaining)</span>
+            <span v-if="planSeatsLine" class="block text-[11px] text-ditto-purple mt-0.5">{{ planSeatsLine }}</span>
           </div>
           <button
             @click="newArtistIsPlan = !newArtistIsPlan"
@@ -409,6 +450,8 @@ import { ref, computed, reactive, onUnmounted } from 'vue'
 import Toast from '../../../components/ui/Toast.vue'
 import { mockArtists } from '../../../data/videoMockData'
 import { isTslActivated } from '../../../data/timedLyrics'
+import { accountPlan, isVideoPlanArtist, videoSeatsFree } from '../../../data/accountPlan'
+import { settleVideoPrePlan, videoUserMode, hasVideoPlanPrimary } from '../../../data/videoPlanArtists'
 
 interface ArtistEntry {
   id: string
@@ -422,6 +465,9 @@ interface ArtistsData {
   remixer: ArtistEntry[]
   showFeatured: boolean
   showRemixer: boolean
+  // Video builder only: artists marked pre-plan on this release (see videoPlanArtists.ts)
+  prePlanIds?: string[]
+  autoPrePlanId?: string | null
 }
 
 const props = defineProps<{
@@ -469,13 +515,41 @@ const canAddNewArtist = computed(() =>
 
 const allArtists = ref([...mockArtists])
 
+// ── Plan Artists ──
+// The music builder goes by the music plan. The video builder goes by the video
+// subscription only (BA-168): video Plan Artists and this release's pre-plan artists
+// carry the "Plan" label, music Plan Artists don't.
+const isVideo = computed(() => (props.context ?? 'video') === 'video')
+// Pre-plan marks while the popup is open (saved on Add Artists)
+const tempPrePlan = ref<string[]>([])
+const isPlanArtist = (id: string, prePlan: string[] = props.artists.prePlanIds ?? []) =>
+  isVideo.value
+    ? isVideoPlanArtist(id) || prePlan.includes(id)
+    : !!allArtists.value.find(a => a.id === id)?.plan
+// Ditto+ RLS: pre-plan is kept in the background only, no label
+const showPlanLabel = (id: string) => isPlanArtist(id) && !(isVideo.value && videoUserMode() === 'rls')
+const showPlanLabelInModal = (id: string) => isPlanArtist(id, tempPrePlan.value) && !(isVideo.value && videoUserMode() === 'rls')
+const selectionOrder = (id: string) => tempSelection.value.findIndex(a => a.id === id) + 1
+
+const planArtistMissing = computed(() =>
+  isVideo.value && videoUserMode() !== 'rls' && props.artists.primary.length > 0 && !hasVideoPlanPrimary(props.artists)
+)
+
+const planSeatsLine = computed(() => {
+  if (!isVideo.value) return '(1/2 Remaining)'
+  if (videoUserMode() !== 'subscriber') return ''
+  return `(${videoSeatsFree()}/${accountPlan.videoSeats} Remaining)`
+})
+
 // Resolve an artist's brand colour for their avatar (mock + newly added).
 const colorFor = (id: string) => allArtists.value.find(a => a.id === id)?.color || '#5f1fff'
 
+// Plan (and pre-plan) artists first, then alphabetical
 const filteredArtists = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
-  if (!q) return allArtists.value
-  return allArtists.value.filter(a => a.name.toLowerCase().includes(q))
+  const list = q ? allArtists.value.filter(a => a.name.toLowerCase().includes(q)) : [...allArtists.value]
+  const rank = (id: string) => (isPlanArtist(id, tempPrePlan.value) ? 0 : 1)
+  return list.sort((a, b) => rank(a.id) - rank(b.id) || a.name.localeCompare(b.name))
 })
 
 const modalTypeLabel = computed(() => {
@@ -484,11 +558,19 @@ const modalTypeLabel = computed(() => {
   return 'Remix'
 })
 
-const hasPlanArtist = computed(() => {
-  return tempSelection.value.some(sel => {
-    const artist = allArtists.value.find(a => a.id === sel.id)
-    return artist?.plan
-  })
+const hasPlanArtist = computed(() => tempSelection.value.some(sel => isPlanArtist(sel.id, tempPrePlan.value)))
+
+// Music: a Plan Artist has to be in the selection. Video: any selection can be confirmed,
+// then the first artist becomes pre-plan (new users) or the Upgrade Artist popup opens (subscribers).
+const canConfirmSelection = computed(() =>
+  tempSelection.value.length > 0 && (modalType.value !== 'primary' || isVideo.value || hasPlanArtist.value)
+)
+const planHint = computed(() => {
+  if (!isVideo.value) return hasPlanArtist.value ? 'Plan Artist included' : 'Include at least one Plan Artist'
+  if (videoUserMode() === 'rls') return ''
+  if (hasPlanArtist.value) return 'Plan Artist included'
+  if (videoUserMode() === 'new') return tempSelection.value.length ? `${tempSelection.value[0].name} will be your Plan Artist` : 'The first artist you pick will be your Plan Artist'
+  return 'Include at least one Plan Artist'
 })
 
 const maxForType = (type: 'primary' | 'featured' | 'remixer') => {
@@ -500,6 +582,8 @@ const maxForType = (type: 'primary' | 'featured' | 'remixer') => {
 const openArtistModal = (type: 'primary' | 'featured' | 'remixer') => {
   modalType.value = type
   tempSelection.value = [...props.artists[type]]
+  // The system's own pick is worked out again on Add Artists, so it isn't carried in
+  tempPrePlan.value = (props.artists.prePlanIds ?? []).filter(id => id !== props.artists.autoPrePlanId)
   searchQuery.value = ''
   showArtistModal.value = true
 }
@@ -520,26 +604,56 @@ const toggleArtistSelection = (artist: { id: string; name: string; initials: str
     tempSelection.value.splice(index, 1)
   } else if (tempSelection.value.length < maxForType(modalType.value)) {
     tempSelection.value.push({ id: artist.id, name: artist.name, initials: artist.initials })
+  } else {
+    const what = modalType.value === 'primary' ? 'primary artists' : modalType.value === 'featured' ? 'featured artists' : 'remixers'
+    showAddBlockedToast(`You've reached the maximum number of ${what} for this release.`)
   }
 }
 
+// Video builder: every change to the artists re-settles the pre-plan marks
+const save = (updated: ArtistsData) => emit('update:artists', isVideo.value ? settleVideoPrePlan(updated) : updated)
+
+// Upgrade Artist popup (video subscribers)
+const showUpgradeModal = ref(false)
+const upgradeChoice = ref<string | null>(null)
+const upgradeSeatNote = computed(() =>
+  videoSeatsFree() > 0
+    ? `${videoSeatsFree()} of ${accountPlan.videoSeats} Plan Artist ${accountPlan.videoSeats === 1 ? 'place' : 'places'} free on your video subscription.`
+    : 'Your video subscription has no free Plan Artist places. You can add one when you complete the release.'
+)
+
 const confirmArtistSelection = () => {
-  const updated = { ...props.artists }
+  if (isVideo.value && modalType.value === 'primary' && videoUserMode() === 'subscriber' && !hasPlanArtist.value) {
+    // One artist to choose from: already picked
+    upgradeChoice.value = tempSelection.value.length === 1 ? tempSelection.value[0].id : null
+    showUpgradeModal.value = true
+    return
+  }
+  const updated = { ...props.artists, prePlanIds: [...tempPrePlan.value] }
   updated[modalType.value] = [...tempSelection.value]
-  emit('update:artists', updated)
+  save(updated)
   showArtistModal.value = false
+}
+
+const confirmUpgrade = () => {
+  if (!upgradeChoice.value) return
+  tempPrePlan.value.push(upgradeChoice.value)
+  showUpgradeModal.value = false
+  confirmArtistSelection()
 }
 
 const removeArtist = (type: 'primary' | 'featured' | 'remixer', id: string) => {
   const updated = { ...props.artists }
   updated[type] = updated[type].filter(a => a.id !== id)
-  emit('update:artists', updated)
+  save(updated)
 }
 
 const toggleSection = (key: 'showFeatured' | 'showRemixer') => {
   const updated = { ...props.artists }
   updated[key] = !updated[key]
-  emit('update:artists', updated)
+  // Video builder: switching a section off takes its artists off the release
+  if (isVideo.value && !updated[key]) updated[key === 'showFeatured' ? 'featured' : 'remixer'] = []
+  save(updated)
 }
 
 const addBlockedToast = reactive({ visible: false, message: '' })
@@ -569,7 +683,9 @@ const addNewArtist = () => {
   const color = colors[Math.floor(Math.random() * colors.length)]
 
   // Add to the artist list
-  allArtists.value.push({ id, name, initials, plan: newArtistIsPlan.value, color })
+  allArtists.value.push({ id, name, initials, plan: !isVideo.value && newArtistIsPlan.value, color })
+  // Video: a new Plan Artist is pre-plan on this release until checkout
+  if (isVideo.value && newArtistIsPlan.value) tempPrePlan.value.push(id)
 
   // Auto-select in the current modal
   if (tempSelection.value.length < maxForType(modalType.value)) {

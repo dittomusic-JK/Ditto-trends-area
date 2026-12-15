@@ -4,8 +4,12 @@
 
 export type PlanId = 'starter' | 'pro' | 'ultimate' | 'label'
 
-/** Video distribution bolt-on: any plan, unlimited videos to the five video stores */
-export const VIDEO_ADDON_PRICE = 99
+/** Video subscription: £99/year covers one video Plan Artist, each extra artist is £29/year */
+export const VIDEO_PLAN_PRICE = 99
+export const VIDEO_EXTRA_ARTIST_PRICE = 29
+/** Most Plan Artists an account can hold */
+export const VIDEO_MAX_ARTISTS = 40
+export const videoPlanPrice = (seats: number) => VIDEO_PLAN_PRICE + Math.max(0, seats - 1) * VIDEO_EXTRA_ARTIST_PRICE
 /** Priority Distro list price and the Ultimate member rate */
 export const PRIORITY_PRICE = 40
 export const PRIORITY_MEMBER_PRICE = 25
@@ -103,21 +107,31 @@ export interface Subscription {
   labelArtists?: number
   /** Plan Artists currently on the account — downgrades below this are blocked */
   planArtists: number
-  /** Video distribution bolt-on (£99/yr) on top of the plan */
+  /** Video subscription, separate from the music plan */
   videoAddon: boolean
+  /** Video Plan Artists the video subscription pays for (1 included + extras) */
+  videoSeats: number
+  /** Artists on the video subscription. Separate from music Plan Artists: one artist can be on both. */
+  videoPlanArtistIds: string[]
+  videoRenewsOn?: string
+  /** Ditto+ RLS: no subscriptions, no Plan Artist checks */
+  rls?: boolean
   renewsOn: string
 }
 
 /** Can this account distribute video? Ultimate includes it; others need the bolt-on. */
 export const hasVideoDistribution = (sub: Subscription) => sub.planId === 'ultimate' || sub.videoAddon
 
-export type SubscriptionDemoState = 'starter' | 'pro' | 'proVideo' | 'label5'
+export type SubscriptionDemoState = 'starter' | 'pro' | 'proVideo' | 'label5' | 'label5Video'
+
+const noVideo = { videoAddon: false, videoSeats: 0, videoPlanArtistIds: [] as string[] }
 
 export const subscriptionDemoStates: Record<SubscriptionDemoState, Subscription> = {
-  starter: { planId: 'starter', planArtists: 1, videoAddon: false, renewsOn: '14 Jun 2027' },
-  pro: { planId: 'pro', planArtists: 2, videoAddon: false, renewsOn: '14 Jun 2027' },
-  proVideo: { planId: 'pro', planArtists: 2, videoAddon: true, renewsOn: '14 Jun 2027' },
-  label5: { planId: 'label', labelArtists: 5, planArtists: 4, videoAddon: false, renewsOn: '14 Jun 2027' },
+  starter: { planId: 'starter', planArtists: 1, ...noVideo, renewsOn: '14 Jun 2027' },
+  pro: { planId: 'pro', planArtists: 2, ...noVideo, renewsOn: '14 Jun 2027' },
+  proVideo: { planId: 'pro', planArtists: 2, videoAddon: true, videoSeats: 1, videoPlanArtistIds: ['a1'], videoRenewsOn: '2 Nov 2027', renewsOn: '14 Jun 2027' },
+  label5: { planId: 'label', labelArtists: 5, planArtists: 4, ...noVideo, renewsOn: '14 Jun 2027' },
+  label5Video: { planId: 'label', labelArtists: 5, planArtists: 4, videoAddon: true, videoSeats: 3, videoPlanArtistIds: ['a1', 'a7'], videoRenewsOn: '2 Nov 2027', renewsOn: '14 Jun 2027' },
 }
 
 /** Ordering for upgrade/downgrade decisions */

@@ -74,6 +74,23 @@
               </div>
             </div>
           </div>
+
+          <!-- Video subscription: its own plan with its own Plan Artists -->
+          <div class="mt-7 pt-7 border-t border-gray-100" data-testid="account-video-plan">
+            <VideoPlanSummary v-if="accountPlan.videoAddon" wide>
+              <button @click="emit('navigate', 'artists')" class="mt-2 text-xs font-medium text-ditto-purple hover:underline">Manage artists →</button>
+            </VideoPlanSummary>
+            <div v-else class="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-ditto-light-grey px-5 py-4">
+              <div class="flex items-center gap-4 min-w-0">
+                <img src="/img/products/music-video-distro.svg" alt="" class="h-9 w-auto flex-shrink-0" />
+                <div class="min-w-0">
+                  <p class="text-[15px] font-semibold text-ditto-text">Video plan</p>
+                  <p class="text-sm text-ditto-subtext">Not on your account yet. £{{ VIDEO_PLAN_PRICE }} a year for one artist, £{{ VIDEO_EXTRA_ARTIST_PRICE }} for each extra artist.</p>
+                </div>
+              </div>
+              <button @click="emit('navigate', 'subscriptions')" class="px-4 py-2 rounded-full border border-gray-300 bg-white text-xs font-semibold text-ditto-text hover:border-ditto-purple hover:text-ditto-purple transition-colors flex-shrink-0">Add a video plan</button>
+            </div>
+          </div>
         </div>
 
         <!-- Billing -->
@@ -84,6 +101,8 @@
               <p class="text-[13px] text-ditto-subtext mb-1.5">Next payment</p>
               <p class="font-satoshi font-black text-3xl tracking-[-0.03em] text-ditto-text">{{ profile.currency.symbol }}{{ billing.amountDue }}<span class="text-sm font-medium text-ditto-subtext">.00</span></p>
               <p class="text-[15px] text-ditto-subtext">Due {{ billing.renewsOn }}</p>
+              <!-- The video plan renews on its own date -->
+              <p v-if="accountPlan.videoAddon" class="text-[13px] text-ditto-subtext mt-2 pt-2 border-t border-gray-100">Video plan: <span class="font-semibold text-ditto-text">{{ profile.currency.symbol }}{{ videoPlanPrice(accountPlan.videoSeats) }}</span> due {{ accountPlan.videoRenewsOn }}</p>
             </div>
             <div>
               <p class="text-[13px] text-ditto-subtext mb-1.5">Payment method</p>
@@ -316,6 +335,9 @@ import { computed, defineComponent, h, reactive, ref } from 'vue'
 import LiquidTabs from '../../components/common/LiquidTabs.vue'
 import Toast from '../../components/ui/Toast.vue'
 import AccountPermissionsTab from './AccountPermissionsTab.vue'
+import VideoPlanSummary from './VideoPlanSummary.vue'
+import { accountPlan } from '../../data/accountPlan'
+import { videoPlanPrice, VIDEO_PLAN_PRICE, VIDEO_EXTRA_ARTIST_PRICE } from '../../data/subscriptionMockData'
 import { accountOrganisation } from '../../data/accountOrganisation'
 import {
   accountProfile,

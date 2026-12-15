@@ -50,7 +50,7 @@
         <aside class="basket-view__sidebar">
           <div class="basket-view__summary">
             <h3 class="basket-view__summary-title">Summary</h3>
-            <p class="basket-view__summary-meta">{{ basket.length }} releases · {{ serviceCount }} services</p>
+            <p class="basket-view__summary-meta">{{ summaryMeta }}</p>
 
             <!-- Discount code -->
             <DiscountCode
@@ -124,6 +124,7 @@
       <button class="basket-view__admin-btn" @click="loadPaidBasket">Paid basket</button>
       <button class="basket-view__admin-btn" @click="loadVoucherBasket(1)">1 voucher</button>
       <button class="basket-view__admin-btn" @click="loadVoucherBasket(2)">2 vouchers</button>
+      <button class="basket-view__admin-btn" @click="loadVideoBasket">Video release</button>
     </div>
 
     <!-- Toast -->
@@ -156,7 +157,7 @@ const {
   voucherSavings, totalPrice, isFreeOrder, removeRelease, applyDiscount, removeDiscount,
   applyCredit, removeCredit, applyVoucher, removeVoucher,
   eligibleVouchersFor, appliedVoucherOptionFor, freedServiceIdsFor,
-  loadPaidBasket, loadFreeBasket, loadVoucherBasket, checkout,
+  loadPaidBasket, loadFreeBasket, loadVoucherBasket, loadVideoBasket, checkout,
   toastMessage, toastType, toastVisible, showToast
 } = useBasketStore()
 
@@ -166,11 +167,24 @@ onMounted(() => {
   else if (demo === 'free') loadFreeBasket()
   else if (demo === 'voucher') loadVoucherBasket(1)
   else if (demo === 'vouchers') loadVoucherBasket(2)
+  else if (demo === 'video') loadVideoBasket()
 })
 
 const serviceCount = computed(() =>
   basket.value.reduce((sum, basketItem) => sum + basketItem.services.length, 0)
 )
+
+// "1 release · 1 video · 3 services": only the parts the basket actually has
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+const summaryMeta = computed(() => {
+  const videos = basket.value.filter(i => i.release.kind === 'video').length
+  const releases = basket.value.length - videos
+  return [
+    releases ? plural(releases, 'release') : '',
+    videos ? plural(videos, 'video') : '',
+    serviceCount.value ? plural(serviceCount.value, 'service') : '',
+  ].filter(Boolean).join(' · ')
+})
 
 const removeModal = reactive({
   visible: false,
@@ -179,7 +193,8 @@ const removeModal = reactive({
 })
 
 function handleEdit(releaseId: string) {
-  showToast(`Navigating to Release Builder for release ${releaseId}…`, 'info')
+  const isVideo = basket.value.find(i => i.release.id === releaseId)?.release.kind === 'video'
+  showToast(`Navigating to ${isVideo ? 'Video' : 'Release'} Builder for release ${releaseId}…`, 'info')
 }
 
 function handleRemoveClick(releaseId: string) {

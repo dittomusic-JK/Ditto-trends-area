@@ -1,5 +1,6 @@
 import { ref, computed } from 'vue'
 import type { BasketItem, Discount, Credit, OrderSummary, Voucher, VoucherOption } from '../basketTypes'
+import { accountPlan } from '../data/accountPlan'
 
 // ── Mock data ──────────────────────────────────────────────
 const freeBasket: BasketItem[] = [
@@ -44,6 +45,23 @@ const paidBasket: BasketItem[] = [
       { id: 'svc-6', releaseId: 'rel-2', name: 'Fast-track your release', price: 50, quantity: 1 },
     ],
   },
+]
+
+// A completed video release next to a music release: videos carry no add-on services
+const videoBasket: BasketItem[] = [
+  {
+    release: {
+      id: 'vid-1',
+      kind: 'video',
+      title: 'Golden Hour (Official Video)',
+      releaseType: 'Video',
+      releaseDate: 'January 30th, 2026',
+      artwork: '/img/image-5.png',
+      isFree: true,
+    },
+    services: [],
+  },
+  paidBasket[0],
 ]
 
 // ── Valid demo discount codes ──────────────────────────────
@@ -231,6 +249,14 @@ function loadPaidBasket() {
   credit.value.applied = 0
 }
 
+function loadVideoBasket() {
+  basket.value = JSON.parse(JSON.stringify(videoBasket))
+  vouchers.value = []
+  appliedVouchers.value = {}
+  discount.value = null
+  credit.value.applied = 0
+}
+
 function loadFreeBasket() {
   basket.value = JSON.parse(JSON.stringify(freeBasket))
   vouchers.value = []
@@ -278,6 +304,12 @@ function checkout() {
     totalPrice: totalPrice.value,
     paymentMade: totalPrice.value,
   }
+  // Video pre-plan artists become Plan Artists on the video subscription (BA-203)
+  for (const item of basket.value) {
+    for (const id of item.release.videoPrePlanArtistIds ?? []) {
+      if (!accountPlan.videoPlanArtistIds.includes(id)) accountPlan.videoPlanArtistIds.push(id)
+    }
+  }
   // Reset basket
   basket.value = []
   discount.value = null
@@ -315,6 +347,7 @@ export function useBasketStore() {
     loadPaidBasket,
     loadFreeBasket,
     loadVoucherBasket,
+    loadVideoBasket,
     checkout,
     toastMessage,
     toastType,

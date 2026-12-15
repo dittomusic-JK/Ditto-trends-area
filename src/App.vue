@@ -154,6 +154,7 @@
       @view-consumed="videosViewRequest = null"
       @view-analytics="handleViewVideoAnalytics"
       @open-subscriptions="handleNavbarNavigate('subscriptions')"
+      @navigate="handleNavbarNavigate($event as AppSection)"
     />
 
     <!-- Neighbouring Rights Section -->
@@ -177,7 +178,13 @@
     <!-- Subscription Section -->
     <div v-if="appSection === 'subscriptions'" class="relative px-4 py-4 sm:px-6 sm:py-6 lg:px-16 lg:py-8 w-full max-w-full box-border">
       <GlobalSearch />
-      <SubscriptionView />
+      <SubscriptionView @navigate="handleNavbarNavigate($event as AppSection)" />
+    </div>
+
+    <!-- We are live: after a subscription payment -->
+    <div v-if="appSection === 'we-are-live'" class="relative px-4 py-4 sm:px-6 sm:py-6 lg:px-16 lg:py-8 w-full max-w-full box-border">
+      <GlobalSearch />
+      <WeAreLiveView @navigate="handleNavbarNavigate($event as AppSection)" @create-video="handleCreateVideo" />
     </div>
 
     <!-- Refer a Friend Section -->
@@ -253,6 +260,7 @@ import VideosAnalyticsView from './views/VideosAnalyticsView.vue'
 import { videoAnalyticsData } from './data/videoAnalyticsMockData'
 import type { VideoRelease } from './data/videoMockData'
 import SubscriptionView from './views/account/SubscriptionView.vue'
+import WeAreLiveView from './views/account/WeAreLiveView.vue'
 import AccountView from './views/account/AccountView.vue'
 import OrderHistoryView from './views/orders/OrderHistoryView.vue'
 

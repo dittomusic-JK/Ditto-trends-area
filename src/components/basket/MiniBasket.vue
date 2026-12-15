@@ -23,8 +23,8 @@
           <div v-for="item in basket" :key="item.release.id" class="mini-basket__item">
             <div class="mini-basket__artwork">
               <img
-                v-if="releaseArtworkSrc(item.release.id)"
-                :src="releaseArtworkSrc(item.release.id)"
+                v-if="releaseArtworkSrc(item.release)"
+                :src="releaseArtworkSrc(item.release)"
                 :alt="item.release.title"
                 class="mini-basket__artwork-img"
               />
@@ -37,7 +37,8 @@
             </div>
             <div class="mini-basket__item-info">
               <span class="mini-basket__item-title">{{ item.release.title }}</span>
-              <span class="mini-basket__item-meta">{{ item.release.releaseType }} · {{ item.services.length }} {{ item.services.length === 1 ? 'service' : 'services' }}</span>
+              <span v-if="item.release.kind === 'video'" class="mini-basket__item-meta">Video release · {{ item.release.releaseDate }}</span>
+              <span v-else class="mini-basket__item-meta">{{ item.release.releaseType }} · {{ item.services.length }} {{ item.services.length === 1 ? 'service' : 'services' }}</span>
             </div>
             <span class="mini-basket__item-price">€{{ itemTotal(item).toFixed(2) }}</span>
           </div>
@@ -74,7 +75,7 @@ const releaseArtworkById: Record<string, string> = {
   'rel-2': `${baseUrl}img/image-3.png`,
 }
 
-const releaseArtworkSrc = (id: string) => releaseArtworkById[id] ?? ''
+const releaseArtworkSrc = (release: { id: string; artwork?: string }) => release.artwork ?? releaseArtworkById[release.id] ?? ''
 
 const itemCount = computed(() =>
   basket.value.reduce((sum, item) => sum + item.services.length, 0)

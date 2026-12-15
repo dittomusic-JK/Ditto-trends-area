@@ -40,7 +40,7 @@
 
               <template v-for="basketItem in order.items" :key="basketItem.release.id">
                 <div class="confirm-view__row">
-                  <span class="confirm-view__item-type">Release</span>
+                  <span class="confirm-view__item-type">{{ basketItem.release.kind === 'video' ? 'Video' : 'Release' }}</span>
                   <span class="confirm-view__item-desc">{{ basketItem.release.title }}</span>
                   <span class="confirm-view__item-price">Free</span>
                 </div>
@@ -84,7 +84,8 @@
           </div>
 
           <div class="confirm-view__actions">
-<a href="https://dashboard.dittomusic.com" class="confirm-view__primary-btn">Music Catalogue</a>
+            <a v-if="hasMusic" href="https://dashboard.dittomusic.com" class="confirm-view__primary-btn">Music Catalogue</a>
+            <a v-if="hasVideo" href="https://dashboard.dittomusic.com" class="confirm-view__primary-btn">Video Catalogue</a>
           </div>
         </section>
 
@@ -95,8 +96,8 @@
             <h3 class="confirm-view__module-title">Share {{ item.release.title }}</h3>
             <div class="confirm-view__share-card">
               <img
-                v-if="releaseArtworkById[item.release.id]"
-                :src="releaseArtworkById[item.release.id]"
+                v-if="shareArtwork(item)"
+                :src="shareArtwork(item)"
                 :alt="item.release.title"
                 class="confirm-view__share-card-art"
               />
@@ -152,7 +153,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useBasketStore } from '../../composables/useBasketStore'
 import Toast from '../../components/ui/Toast.vue'
 
@@ -160,7 +161,10 @@ const emit = defineEmits<{
   navigate: [section: 'basket']
 }>()
 
-const { order, toastMessage, toastType, toastVisible, loadPaidBasket, loadFreeBasket, loadVoucherBasket, applyVoucher, checkout } = useBasketStore()
+const { order, toastMessage, toastType, toastVisible, loadPaidBasket, loadFreeBasket, loadVoucherBasket, loadVideoBasket, applyVoucher, checkout } = useBasketStore()
+
+const hasVideo = computed(() => !!order.value?.items.some(i => i.release.kind === 'video'))
+const hasMusic = computed(() => !!order.value?.items.some(i => i.release.kind !== 'video'))
 
 // Auto-generate an order from ?demo= param so the page renders standalone
 onMounted(() => {
@@ -181,6 +185,9 @@ onMounted(() => {
       applyVoucher('rel-1', 'vch-1')
       applyVoucher('rel-2', 'vch-2')
       checkout()
+    } else if (demo === 'video') {
+      loadVideoBasket()
+      checkout()
     }
   }
 })
@@ -196,8 +203,10 @@ const releaseArtworkById: Record<string, string> = {
 
 const dittoUrl = 'https://dittomusic.com/en'
 
-function releaseShareText(item: { release: { title: string; releaseDate: string } }) {
-  return `My new release ${item.release.title} drops on all major platforms on ${item.release.releaseDate}. Powered by @dittomusic. ${dittoUrl}`
+const shareArtwork = (item: { release: { id: string; artwork?: string } }) => item.release.artwork ?? releaseArtworkById[item.release.id] ?? ''
+
+function releaseShareText(item: { release: { title: string; releaseDate: string; kind?: string } }) {
+  return `My new ${item.release.kind === 'video' ? 'video' : 'release'} ${item.release.title} drops on all major platforms on ${item.release.releaseDate}. Powered by @dittomusic. ${dittoUrl}`
 }
 
 function releaseTwitterUrl(item: { release: { title: string; releaseDate: string } }) {
@@ -522,6 +531,9 @@ function releaseFacebookUrl(_item: { release: { title: string; releaseDate: stri
 
   &__actions {
     margin-top: 0.85rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
   }
 
   &__primary-btn {

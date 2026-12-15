@@ -5,8 +5,8 @@
       <div class="basket-row__image">
         <div class="basket-row__artwork">
           <img
-            v-if="releaseArtworkSrc(item.release.id)"
-            :src="releaseArtworkSrc(item.release.id)"
+            v-if="releaseArtworkSrc(item.release)"
+            :src="releaseArtworkSrc(item.release)"
             :alt="`${item.release.title} artwork`"
             class="basket-row__artwork-image"
           />
@@ -18,7 +18,7 @@
       </div>
       <div class="basket-row__details">
         <span class="basket-row__title">{{ item.release.title }}</span>
-        <span class="basket-row__meta">{{ item.release.releaseType }}</span>
+        <span class="basket-row__meta">{{ item.release.kind === 'video' ? 'Video release' : item.release.releaseType }}</span>
         <span class="basket-row__meta">{{ item.release.releaseDate }}</span>
       </div>
       <div class="basket-row__actions-cell">
@@ -125,7 +125,8 @@ const releaseArtworkById: Record<string, string> = {
   'rel-2': `${baseUrl}img/image-3.png`,
 }
 
-const releaseArtworkSrc = (releaseId: string): string => releaseArtworkById[releaseId] ?? ''
+// The release's own artwork (a video's thumbnail) wins; the demo baskets fall back to stock art
+const releaseArtworkSrc = (release: BasketItem['release']): string => release.artwork ?? releaseArtworkById[release.id] ?? ''
 </script>
 
 <style lang="scss" scoped>

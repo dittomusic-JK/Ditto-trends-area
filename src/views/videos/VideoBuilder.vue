@@ -120,9 +120,35 @@
         v-else-if="currentStep === 4"
         :form-data="formData"
         :step-errors="stepErrors"
+        :asset-issues="assetIssues"
         @go-to-step="navigateToStep"
-        @complete="handleComplete"
       />
+    </div>
+
+    <Toast :visible="toast.visible" :message="toast.message" type="warning" @close="toast.visible = false" />
+
+    <!-- Prototype-only: the account's video subscription, and what the asset check found -->
+    <div class="fixed bottom-[84px] left-4 z-30 flex flex-col items-start gap-1.5 max-w-[calc(100vw-2rem)]">
+      <div v-if="currentStep === 4" class="flex items-center gap-1 bg-white border border-gray-200 rounded-full shadow-lg px-1.5 py-1 max-w-full overflow-x-auto whitespace-nowrap">
+        <span class="text-[10px] font-semibold uppercase tracking-wide text-ditto-subtext px-1.5">Asset check</span>
+        <button
+          v-for="option in issueDemoOptions"
+          :key="option.id"
+          @click="issueDemo = option.id"
+          class="px-2.5 py-1 text-[11px] font-medium rounded-full transition-colors"
+          :class="issueDemo === option.id ? 'bg-ditto-text text-white dark:text-[#16161d]' : 'text-ditto-subtext hover:bg-ditto-light-grey'"
+        >{{ option.label }}</button>
+      </div>
+      <div class="flex items-center gap-1 bg-white border border-gray-200 rounded-full shadow-lg px-1.5 py-1 max-w-full overflow-x-auto whitespace-nowrap">
+        <span class="text-[10px] font-semibold uppercase tracking-wide text-ditto-subtext px-1.5">Demo</span>
+        <button
+          v-for="option in planDemoOptions"
+          :key="option.id"
+          @click="setPlanDemo(option.id)"
+          class="px-2.5 py-1 text-[11px] font-medium rounded-full transition-colors"
+          :class="planDemo === option.id ? 'bg-ditto-text text-white dark:text-[#16161d]' : 'text-ditto-subtext hover:bg-ditto-light-grey'"
+        >{{ option.label }}</button>
+      </div>
     </div>
 
     <!-- Bottom Navigation -->
@@ -156,7 +182,15 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, watch, nextTick } from 'vue'
+import { mockArtists } from '../../data/videoMockData'
 import type { SpotifyTrack, CreditCategory } from '../../data/videoMockData'
+import Toast from '../../components/ui/Toast.vue'
+import { useBasketStore } from '../../composables/useBasketStore'
+import { accountPlan, videoSeatsFree } from '../../data/accountPlan'
+import { VIDEO_MAX_ARTISTS } from '../../data/subscriptionMockData'
+import { videoBuilderSession } from '../../data/videoBuilderSession'
+import { settleVideoPrePlan, videoUserMode, hasVideoPlanPrimary } from '../../data/videoPlanArtists'
+import type { AssetIssue } from './steps/ReviewStep.vue'
 
 import UploadVideoStep from './steps/UploadVideoStep.vue'
 import UploadThumbnailStep from './steps/UploadThumbnailStep.vue'
@@ -178,12 +212,18 @@ const props = defineProps<{
   preselectStore?: string
 }>()
 
-defineEmits<{
+const emit = defineEmits<{
   (e: 'back'): void
   (e: 'manage-channels'): void
+  (e: 'navigate', section: string): void
 }>()
 
-const currentStep = ref(props.startStep ?? 0)
+// A release parked while the user sorted out their video subscription (BA-203)
+const parked = videoBuilderSession.resume ? videoBuilderSession.draft : null
+videoBuilderSession.draft = null
+videoBuilderSession.resume = false
+
+const currentStep = ref(parked?.step ?? props.startStep ?? 0)
 
 // Steps the user has moved on from — required errors only show after that
 // (fields validate on leaving, not while the step is first being filled in).
@@ -199,7 +239,7 @@ const steps = [
 
 const currentYear = new Date().getFullYear()
 
-const formData = reactive({
+const freshForm = reactive({
   videoFile: null as File | null,
   thumbnailFile: null as File | null,
   artworkFile: null as File | null,
@@ -244,6 +284,9 @@ const formData = reactive({
     remixer: [] as { id: string; name: string; initials: string }[],
     showFeatured: false,
     showRemixer: false,
+    // Artists marked pre-plan on this release (see data/videoPlanArtists.ts)
+    prePlanIds: [] as string[],
+    autoPrePlanId: null as string | null,
   },
   credits: [
     { id: 'c1', category: 'composer', name: '', role: 'Composer' },
@@ -255,6 +298,8 @@ const formData = reactive({
     releaseDate: null as Date | null,
     timedRelease: false,
     releaseTime: { hour: '', minute: '', zone: '' },
+    countryRestrictions: false,
+    restrictedCountries: [] as string[],
     hasOriginalDate: false,
     originalReleaseDate: null as Date | null,
   },
@@ -270,6 +315,13 @@ const formData = reactive({
     spotifyTrackId: null as string | null,
   },
 })
+const formData: typeof freshForm = parked?.formData ?? freshForm
+
+// The account's only video Plan Artist starts as the primary artist (BA-168)
+if (!parked && accountPlan.videoPlanArtistIds.length === 1) {
+  const only = mockArtists.find(a => a.id === accountPlan.videoPlanArtistIds[0])
+  if (only) formData.artists.primary = [{ id: only.id, name: only.name, initials: only.initials }]
+}
 
 // Step validation
 const validateStep = (stepIndex: number): boolean => {
@@ -292,6 +344,8 @@ const validateStep = (stepIndex: number): boolean => {
         formData.metadata.pCopyrightHolder.length >= 2 &&
         formData.metadata.primaryGenre.length > 0 &&
         formData.artists.primary.length > 0 &&
+        // A video Plan Artist (or pre-plan) among the primaries. Ditto+ RLS: any primary artist.
+        (videoUserMode() === 'rls' || hasVideoPlanPrimary(formData.artists)) &&
         formData.credits.slice(0, 4).every(c => c.name.trim() !== '' && (c.category === 'composer' || c.role !== ''))
     case 2: {
       if (formData.stores.selected.length === 0) return false
@@ -437,11 +491,12 @@ const handleCopyMetadata = (track: SpotifyTrack) => {
   // ISRC intentionally NOT copied — the video needs its own unique code
 
   // Copy artists
-  formData.artists.primary = track.primaryArtists.map(a => ({ ...a }))
-  formData.artists.featured = track.featuredArtists.map(a => ({ ...a }))
-  if (track.featuredArtists.length > 0) {
-    formData.artists.showFeatured = true
-  }
+  formData.artists = settleVideoPrePlan({
+    ...formData.artists,
+    primary: track.primaryArtists.map(a => ({ ...a })),
+    featured: track.featuredArtists.map(a => ({ ...a })),
+    showFeatured: formData.artists.showFeatured || track.featuredArtists.length > 0,
+  })
 
   // Copy track credits — these live on the release metadata too
   const c = track.credits
@@ -456,11 +511,103 @@ const handleCopyMetadata = (track: SpotifyTrack) => {
   ]
 }
 
-const handleComplete = () => {
-  if (!hasAnyErrors.value) {
-    alert('Video release submitted successfully! (prototype)')
-  }
+// ── Complete Release (BA-172 / BA-203) ──
+const { addRelease } = useBasketStore()
+const toast = reactive({ visible: false, message: '' })
+let toastTimer: ReturnType<typeof setTimeout> | undefined
+const showToast = (message: string) => {
+  toast.message = message
+  toast.visible = true
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => { toast.visible = false }, 5000)
 }
+
+const ordinal = (n: number) => {
+  if (n % 100 >= 11 && n % 100 <= 13) return `${n}th`
+  return `${n}${['th', 'st', 'nd', 'rd'][Math.min(n % 10, 4)] ?? 'th'}`
+}
+const basketDate = (d: Date) =>
+  `${d.toLocaleDateString('en-GB', { month: 'long' })} ${ordinal(d.getDate())}, ${d.getFullYear()}`
+
+// Parks the release and sends the user to the subscription page; "Back to release" brings them back here
+const leaveForSubscription = (notice: 'new' | 'limit', seatsNeeded: number) => {
+  videoBuilderSession.draft = { formData, step: 4, title: props.initialTitle }
+  videoBuilderSession.resume = false
+  videoBuilderSession.notice = notice
+  videoBuilderSession.seatsNeeded = seatsNeeded
+  emit('navigate', 'subscriptions')
+}
+
+const handleComplete = () => {
+  if (hasAnyErrors.value) return
+
+  // Pre-plan artists have to fit the video subscription before the release can go to the basket
+  const mode = videoUserMode()
+  const prePlan = formData.artists.prePlanIds.length
+  if (mode === 'new') return leaveForSubscription('new', Math.max(1, prePlan))
+  if (mode === 'subscriber' && prePlan > videoSeatsFree()) {
+    const total = accountPlan.videoPlanArtistIds.length + prePlan
+    if (total > VIDEO_MAX_ARTISTS) {
+      showToast('You cannot add more than 40 Plan Artists to your account. Please contact support to add more artists.')
+      return
+    }
+    return leaveForSubscription('limit', total)
+  }
+
+  addRelease({
+    release: {
+      id: 'vid-builder-1',
+      kind: 'video',
+      title: formData.metadata.title || 'Untitled Video',
+      releaseType: 'Video',
+      releaseDate: formData.schedule.releaseDate ? basketDate(formData.schedule.releaseDate) : 'TBC',
+      // Left un-revoked on purpose: the basket and order confirmation keep showing it
+      artwork: formData.thumbnailFile ? URL.createObjectURL(formData.thumbnailFile) : undefined,
+      isFree: true,
+      videoPrePlanArtistIds: mode === 'rls' ? [] : [...formData.artists.prePlanIds],
+    },
+    services: [],
+  })
+  emit('navigate', 'basket')
+}
+
+// ── Prototype demo switches ──
+type PlanDemo = 'none' | 'free' | 'full' | 'rls'
+const planDemoOptions: { id: PlanDemo; label: string }[] = [
+  { id: 'none', label: 'No video plan' },
+  { id: 'free', label: 'Video plan, place free' },
+  { id: 'full', label: 'Video plan, full' },
+  { id: 'rls', label: 'Ditto+ RLS' },
+]
+const planDemo = computed<PlanDemo | null>(() => {
+  if (accountPlan.rls) return 'rls'
+  if (!accountPlan.videoAddon) return 'none'
+  return videoSeatsFree() > 0 ? 'free' : 'full'
+})
+const setPlanDemo = (id: PlanDemo) => {
+  accountPlan.rls = id === 'rls'
+  accountPlan.videoAddon = id === 'free' || id === 'full'
+  accountPlan.videoSeats = id === 'free' ? 2 : id === 'full' ? 1 : 0
+  accountPlan.videoPlanArtistIds = accountPlan.videoAddon ? ['a1'] : []
+  accountPlan.videoRenewsOn = accountPlan.videoAddon ? '2 Nov 2027' : undefined
+  formData.artists = settleVideoPrePlan(formData.artists)
+}
+
+// What the stage 1 check for unwanted elements found (BA-173); wording from the spec
+type IssueDemo = 'none' | 'one' | 'several'
+const issueDemoOptions: { id: IssueDemo; label: string }[] = [
+  { id: 'none', label: 'No issues' },
+  { id: 'one', label: '1 issue' },
+  { id: 'several', label: '4 issues' },
+]
+const issueDemo = ref<IssueDemo>('several')
+const demoIssues: AssetIssue[] = [
+  { asset: 'thumbnail', message: 'Your thumbnail contains social media or music store logos.' },
+  { asset: 'video', message: 'Your video contains web addresses or URLs.' },
+  { asset: 'video', message: 'Your video features QR codes.' },
+  { asset: 'artwork', message: 'Your artwork features references to pricing or sale promotions.' },
+]
+const assetIssues = computed(() => issueDemo.value === 'none' ? [] : issueDemo.value === 'one' ? demoIssues.slice(0, 1) : demoIssues)
 </script>
 
 <style scoped>

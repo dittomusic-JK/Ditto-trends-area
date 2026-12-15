@@ -26,7 +26,7 @@
 
         <div class="tier-price">
           <div class="num"><span class="currency">£</span>{{ displayPrice(plan) }}</div>
-          <div class="per">/year<span v-if="videoOn(plan)" class="per-note">incl. video</span></div>
+          <div class="per">/year</div>
         </div>
         <p v-if="plan.id === 'label'" class="labels-count">For up to <strong>{{ labelTier.artists }}</strong> artists</p>
         <p class="tier-tag">{{ plan.blurb }}</p>
@@ -46,20 +46,6 @@
             <span v-for="(tier, i) in labelTiers" :key="tier.artists" :class="{ active: i === labelTierIndex }">{{ tier.artists }}</span>
           </div>
         </div>
-
-        <!-- Video distribution: a bolt-on toggle on every plan, built into Ultimate -->
-        <div v-if="plan.includesVideo" class="video-row video-row--included">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-          <span>Video distribution included</span>
-        </div>
-        <label v-else class="video-row" :class="{ 'video-row--on': videoToggle[plan.id] }">
-          <span class="video-row-text">
-            <span class="video-row-title">Add video distribution</span>
-            <span class="video-row-price">+£{{ VIDEO_ADDON_PRICE }}/year · unlimited videos</span>
-          </span>
-          <input type="checkbox" class="sr-only" :checked="videoToggle[plan.id]" @change="videoToggle[plan.id] = !videoToggle[plan.id]" />
-          <span class="switch" :class="{ 'switch--on': videoToggle[plan.id] }" aria-hidden="true"><span class="switch-knob"></span></span>
-        </label>
 
         <!-- CTA: dashboard rules decide label + state -->
         <button
@@ -81,12 +67,62 @@
       </div>
     </div>
 
+    <!-- Sent here from the video builder's Complete Release (BA-203). The box sits with
+         the video plan, which is what the release needs, and the page opens on it. -->
+    <div v-if="session.notice || session.draft" ref="noticeEl" class="release-notice" data-testid="subscription-notice">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+      <p v-if="session.notice === 'limit'">You have reached the limit of Plan Artists allowed on your video subscription. Upgrade your plan to add more artists.</p>
+      <p v-else>Pick a plan and complete the checkout to start your subscription.</p>
+      <button v-if="session.draft" class="release-notice-back" @click="backToRelease">Back to release</button>
+    </div>
+
+    <!-- Video subscription: its own plan beside the music plans. £99 a year covers one
+         video Plan Artist, each extra artist adds £29. -->
+    <section id="video-plan" class="video-plan" :class="{ current: subscription.videoAddon }" data-testid="video-plan">
+      <span v-if="subscription.videoAddon" class="badge badge--current">Current video plan</span>
+      <div class="video-plan-main">
+        <div class="tier-name">// Video</div>
+        <h2 class="video-plan-title">Release your music videos.</h2>
+        <p class="tier-tag">A separate subscription for video distribution. It sits beside your music plan and has its own Plan Artists.</p>
+        <ul>
+          <li>Unlimited video releases for your video Plan Artists</li>
+          <li>Spotify, Apple Music, VEVO, TIDAL and Amazon Music</li>
+          <li>VEVO channel set-up included</li>
+          <li>Video analytics alongside your music</li>
+        </ul>
+      </div>
+      <div class="video-plan-buy">
+        <div class="tier-price">
+          <div class="num"><span class="currency">£</span>{{ videoPrice }}</div>
+          <div class="per">/year</div>
+        </div>
+        <dl class="video-plan-lines">
+          <div><dt>Video plan, 1 Plan Artist included</dt><dd>£{{ VIDEO_PLAN_PRICE }}</dd></div>
+          <div :class="{ off: videoSeats === 1 }"><dt>Extra artists, {{ videoSeats - 1 }} × £{{ VIDEO_EXTRA_ARTIST_PRICE }}</dt><dd>£{{ (videoSeats - 1) * VIDEO_EXTRA_ARTIST_PRICE }}</dd></div>
+        </dl>
+        <div class="video-plan-stepper">
+          <span>Video Plan Artists</span>
+          <div class="stepper">
+            <button :disabled="videoSeats <= 1" aria-label="One fewer artist" @click="videoSeats--">−</button>
+            <output aria-live="polite">{{ videoSeats }}</output>
+            <button :disabled="videoSeats >= VIDEO_MAX_ARTISTS" aria-label="One more artist" @click="videoSeats++">+</button>
+          </div>
+        </div>
+        <button class="tier-cta" :class="{ 'tier-cta--disabled': videoCta.disabled }" :disabled="videoCta.disabled" @click="chooseVideo">{{ videoCta.label }}</button>
+        <div v-if="videoCta.blocked" class="tier-warn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span>You have more video Plan Artists ({{ subscription.videoPlanArtistIds.length }}) than this allows ({{ videoSeats }}). Remove some video Plan Artists before reducing.</span>
+        </div>
+        <p v-else-if="subscription.videoAddon" class="video-plan-used">{{ subscription.videoPlanArtistIds.length }} of {{ subscription.videoSeats }} video Plan Artists in use.</p>
+      </div>
+    </section>
+
     <div class="pricing-foot">
       <span v-for="perk in perks" :key="perk">{{ perk }}</span>
     </div>
 
     <p class="pricing-note">
-      You're on <strong>{{ currentPlanName }}</strong><template v-if="subscription.videoAddon"> with video distribution</template> — renews {{ subscription.renewsOn }}.
+      You're on <strong>{{ currentPlanName }}</strong>, renews {{ subscription.renewsOn }}<template v-if="subscription.videoAddon">, with a <strong>Video</strong> plan for {{ subscription.videoSeats }} {{ subscription.videoSeats === 1 ? 'artist' : 'artists' }}, renews {{ subscription.videoRenewsOn }}</template>.
       Upgrades and downgrades are prorated, and renewals can be paid from your royalty balance in Account Settings.
     </p>
 
@@ -107,7 +143,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import Toast from '../../components/ui/Toast.vue'
 import {
   plans,
@@ -115,44 +151,42 @@ import {
   perks,
   planRank,
   subscriptionDemoStates,
-  VIDEO_ADDON_PRICE,
+  videoPlanPrice,
+  VIDEO_PLAN_PRICE,
+  VIDEO_EXTRA_ARTIST_PRICE,
+  VIDEO_MAX_ARTISTS,
   type Plan,
-  type PlanId,
   type SubscriptionDemoState,
 } from '../../data/subscriptionMockData'
-import { accountPlan, setAccountPlan } from '../../data/accountPlan'
+import { accountPlan, setAccountPlan, lastVideoOrder } from '../../data/accountPlan'
+import { videoBuilderSession } from '../../data/videoBuilderSession'
 
-// Demo state: ?plan=starter|pro|label5, defaulting to the label account
-const urlParams = new URLSearchParams(window.location.search)
-const paramState = urlParams.get('plan') as SubscriptionDemoState | null
-const demoState = ref<SubscriptionDemoState>(paramState && paramState in subscriptionDemoStates ? paramState : 'label5')
+const emit = defineEmits<{
+  /** 'we-are-live' after a video plan purchase, 'videos' for Back to release */
+  (e: 'navigate', section: string): void
+}>()
+
+// Demo switcher: starts unselected so arriving here never resets the account
+// (?plan= is read once, when the account is first set up)
+const demoState = ref<SubscriptionDemoState | null>(null)
 const demoStateOptions: { id: SubscriptionDemoState; label: string }[] = [
   { id: 'starter', label: 'On Starter' },
   { id: 'pro', label: 'On Pro' },
   { id: 'proVideo', label: 'Pro + Video' },
   { id: 'label5', label: 'On Label 5' },
+  { id: 'label5Video', label: 'Label 5 + Video' },
 ]
-// The demo switcher writes the shared account plan; the page reads from it (so an
-// added bolt-on shows up on the Videos page too)
-watch(demoState, (state) => setAccountPlan({ ...subscriptionDemoStates[state] }), { immediate: true })
+watch(demoState, (state) => { if (state) setAccountPlan(subscriptionDemoStates[state]) })
 const subscription = computed(() => accountPlan)
 
-// Video toggle per card: starts from what the account already has
-const videoToggle = reactive<Record<PlanId, boolean>>({ starter: false, pro: false, ultimate: true, label: false })
-watch(subscription, (sub) => {
-  for (const id of Object.keys(videoToggle) as PlanId[]) videoToggle[id] = id === 'ultimate' ? true : (id === sub.planId && sub.videoAddon)
-}, { immediate: true, deep: true })
-const videoOn = (plan: Plan) => plan.includesVideo || videoToggle[plan.id]
-
-// Labels slider — starts on the account's own tier when it's a label plan
+// Labels slider: starts on the account's own tier when it's a label plan
 const labelTierIndex = ref(0)
 watch(subscription, (s) => {
   labelTierIndex.value = s.planId === 'label' ? Math.max(0, labelTiers.findIndex(t => t.artists === s.labelArtists)) : 0
 }, { immediate: true })
 const labelTier = computed(() => labelTiers[labelTierIndex.value])
 
-const basePrice = (plan: Plan) => (plan.id === 'label' ? labelTier.value.price : plan.price)
-const displayPrice = (plan: Plan) => basePrice(plan) + (!plan.includesVideo && videoToggle[plan.id] ? VIDEO_ADDON_PRICE : 0)
+const displayPrice = (plan: Plan) => (plan.id === 'label' ? labelTier.value.price : plan.price)
 const planArtistLimit = (plan: Plan) => (plan.id === 'label' ? labelTier.value.artists : plan.artists)
 const planFeatures = (plan: Plan) =>
   plan.id === 'label' ? [`Unlimited releases for ${labelTier.value.artists} artists`] : plan.features
@@ -167,20 +201,13 @@ const isCurrent = (plan: Plan) =>
   (plan.id !== 'label' || labelTier.value.artists === subscription.value.labelArtists)
 
 // Dashboard rules: current plan is locked; downgrades need the Plan Artists to fit
-const withVideo = (plan: Plan) => (!plan.includesVideo && videoToggle[plan.id] ? ' + Video' : '')
 const cta = (plan: Plan): { label: string; disabled: boolean; blocked: boolean } => {
-  if (isCurrent(plan)) {
-    // Same plan: the only change on offer is the video bolt-on
-    if (!plan.includesVideo && videoToggle[plan.id] !== subscription.value.videoAddon) {
-      return { label: videoToggle[plan.id] ? 'Add video distribution' : 'Remove video distribution', disabled: false, blocked: false }
-    }
-    return { label: `You're on ${targetName(plan)}${subscription.value.videoAddon && !plan.includesVideo ? ' + Video' : ''}`, disabled: true, blocked: false }
-  }
+  if (isCurrent(plan)) return { label: `You're on ${targetName(plan)}`, disabled: true, blocked: false }
   const target = planRank(plan.id, planArtistLimit(plan))
   const current = planRank(subscription.value.planId, subscription.value.labelArtists)
-  if (target > current) return { label: `Upgrade to ${targetName(plan)}${withVideo(plan)}`, disabled: false, blocked: false }
+  if (target > current) return { label: `Upgrade to ${targetName(plan)}`, disabled: false, blocked: false }
   if (subscription.value.planArtists > planArtistLimit(plan)) return { label: 'Not allowed', disabled: true, blocked: true }
-  return { label: `Downgrade to ${targetName(plan)}${withVideo(plan)}`, disabled: false, blocked: false }
+  return { label: `Downgrade to ${targetName(plan)}`, disabled: false, blocked: false }
 }
 
 const toast = reactive({ visible: false, message: '' })
@@ -188,19 +215,58 @@ let toastTimer: ReturnType<typeof setTimeout> | undefined
 const choose = (plan: Plan) => {
   const c = cta(plan)
   if (c.disabled) return
-  // Bolt-on only: apply it to the account so the Videos section unlocks
-  if (isCurrent(plan)) {
-    accountPlan.videoAddon = videoToggle[plan.id]
-    toast.message = accountPlan.videoAddon ? `Video distribution added — £${VIDEO_ADDON_PRICE}/year, prorated to your renewal (prototype)` : 'Video distribution removed at your next renewal (prototype)'
-    toast.visible = true
-    clearTimeout(toastTimer)
-    toastTimer = setTimeout(() => { toast.visible = false }, 2600)
-    return
-  }
-  toast.message = `${c.label} — checkout would open here (prototype)`
+  toast.message = `${c.label}: checkout would open here (prototype)`
   toast.visible = true
   clearTimeout(toastTimer)
   toastTimer = setTimeout(() => { toast.visible = false }, 2600)
+}
+
+// ── Video subscription ──
+// Arriving from the video builder pre-fills the artists the release needs
+const session = videoBuilderSession
+const videoSeats = ref(Math.min(VIDEO_MAX_ARTISTS, Math.max(1, session.seatsNeeded || accountPlan.videoSeats || 1)))
+watch(() => [accountPlan.videoAddon, accountPlan.videoSeats], () => { videoSeats.value = Math.max(1, accountPlan.videoSeats || 1) })
+const videoPrice = computed(() => videoPlanPrice(videoSeats.value))
+const artistWord = (n: number) => `${n} Plan ${n === 1 ? 'Artist' : 'Artists'}`
+
+// Same rules as the music plans: the current set-up is locked, and going down needs the artists to fit
+const videoCta = computed<{ label: string; disabled: boolean; blocked: boolean }>(() => {
+  const sub = subscription.value
+  if (!sub.videoAddon) return { label: 'Start video plan', disabled: false, blocked: false }
+  if (videoSeats.value === sub.videoSeats) return { label: `You're on Video, ${artistWord(sub.videoSeats)}`, disabled: true, blocked: false }
+  if (videoSeats.value > sub.videoSeats) return { label: `Add ${artistWord(videoSeats.value - sub.videoSeats)}`, disabled: false, blocked: false }
+  if (sub.videoPlanArtistIds.length > videoSeats.value) return { label: 'Not allowed', disabled: true, blocked: true }
+  return { label: `Reduce to ${artistWord(videoSeats.value)}`, disabled: false, blocked: false }
+})
+
+const longDate = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+
+// Payment is skipped in the prototype: the plan is applied and the user lands on We are live
+const chooseVideo = () => {
+  if (videoCta.value.disabled) return
+  const today = new Date()
+  const renewal = new Date(today)
+  renewal.setFullYear(renewal.getFullYear() + 1)
+  lastVideoOrder.seatsBefore = accountPlan.videoAddon ? accountPlan.videoSeats : 0
+  lastVideoOrder.seats = videoSeats.value
+  lastVideoOrder.orderDate = longDate(today)
+  accountPlan.videoAddon = true
+  accountPlan.videoSeats = videoSeats.value
+  // An existing plan keeps its renewal date; extra artists are prorated to it
+  if (!accountPlan.videoRenewsOn) accountPlan.videoRenewsOn = longDate(renewal)
+  session.notice = null
+  session.seatsNeeded = 0
+  emit('navigate', 'we-are-live')
+}
+
+const noticeEl = ref<HTMLElement | null>(null)
+onMounted(() => nextTick(() => noticeEl.value?.scrollIntoView({ block: 'start' })))
+
+const backToRelease = () => {
+  session.notice = null
+  session.seatsNeeded = 0
+  session.resume = true
+  emit('navigate', 'videos')
 }
 </script>
 
@@ -290,7 +356,6 @@ const choose = (plan: Plan) => {
 }
 .tier .tier-price .num .currency { font-size: 42px; line-height: 1; letter-spacing: 0; vertical-align: top; margin-right: 2px; }
 .tier .tier-price .per { font-size: 14px; font-weight: 600; color: var(--ink-soft); padding-bottom: 8px; display: flex; flex-direction: column; line-height: 1.2; }
-.tier .tier-price .per-note { font-size: 11px; font-weight: 600; color: var(--purple-deep); letter-spacing: 0.2px; }
 .tier .tier-tag { font-size: 15px; line-height: 1.5; color: var(--ink-soft); margin: 0 0 28px 0; max-width: 280px; }
 .tier .tier-cta {
   display: block;
@@ -356,46 +421,89 @@ const choose = (plan: Plan) => {
 .tier .badge--current { left: auto; right: 36px; background: var(--purple-deep); color: #fff; }
 .tier .badge--value { background: var(--lime); color: var(--ink); }
 
-/* Video bolt-on row */
-.video-row {
+/* Notice from the video builder */
+.release-notice {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
-  margin: 0 0 18px;
-  padding: 12px 14px;
-  border: 1.5px solid var(--line-light);
+  border: 1px solid rgba(245, 196, 81, 0.7);
+  background: #fdf1cc;
   border-radius: 14px;
-  cursor: pointer;
-  transition: border-color 0.2s ease, background 0.2s ease;
+  padding: 14px 18px;
+  margin-top: 28px;
+  scroll-margin-top: 96px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
 }
-.video-row:hover { border-color: var(--ink); }
-.video-row--on { border-color: var(--purple-deep); background: rgba(74, 0, 255, 0.05); }
-.video-row--included { cursor: default; border-style: dashed; color: var(--ink); font-size: 13px; font-weight: 600; justify-content: flex-start; }
-.video-row--included svg { width: 16px; height: 16px; flex-shrink: 0; }
-.video-row-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.video-row-title { font-size: 13px; font-weight: 700; color: var(--ink); }
-.video-row-price { font-size: 12px; color: var(--ink-soft); }
-.switch { width: 40px; height: 24px; border-radius: 999px; background: #d9d9d9; position: relative; flex-shrink: 0; transition: background 0.2s ease; }
-.switch-knob { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); transition: transform 0.2s ease; }
-.switch--on { background: var(--purple-deep); }
-.switch--on .switch-knob { transform: translateX(16px); }
-.tier.pro .video-row { border-color: rgba(10, 10, 10, 0.25); }
-.tier.pro .video-row--on { border-color: var(--ink); background: rgba(10, 10, 10, 0.06); }
-.tier.pro .switch--on { background: var(--ink); }
-.tier.pro .tier-price .per-note { color: var(--ink); }
-.tier.labels .video-row { border-color: var(--line); }
-.tier.labels .video-row--on { border-color: var(--purple); background: rgba(160, 107, 255, 0.14); }
-.tier.labels .video-row-title { color: #fff; }
-.tier.labels .video-row-price { color: var(--muted-2); }
-.tier.labels .switch--on { background: var(--purple); }
-.tier.labels .tier-price .per-note { color: var(--purple); }
+.release-notice + .video-plan { margin-top: 16px; }
+.release-notice svg { width: 20px; height: 20px; flex-shrink: 0; color: #d99a00; }
+.release-notice p { margin: 0; flex: 1; }
+.release-notice-back {
+  flex-shrink: 0;
+  border: 1.5px solid var(--ink);
+  border-radius: 60px;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  background: #fff;
+  transition: transform 0.2s ease;
+}
+.release-notice-back:hover { transform: translateY(-1px); }
+
+/* Video plan: a wide card under the music tiers, reusing the tier pieces */
+.video-plan {
+  position: relative;
+  margin-top: 28px;
+  background: #fff;
+  border: 1.5px solid var(--line-light);
+  border-radius: 24px;
+  padding: 40px 36px 36px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 48px;
+  scroll-margin-top: 96px;
+}
+.video-plan.current { border-color: var(--purple-deep); }
+.video-plan .badge {
+  position: absolute; top: -14px; right: 36px;
+  background: var(--purple-deep); color: #fff;
+  font-size: 11px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase;
+  padding: 8px 14px; border-radius: 30px;
+}
+.video-plan .tier-name { font-size: 12px; font-weight: 700; letter-spacing: 2.4px; text-transform: uppercase; margin-bottom: 18px; }
+.video-plan-title { font-weight: 900; font-size: 40px; line-height: 1; letter-spacing: -1.6px; margin: 0 0 14px; }
+.video-plan .tier-tag { font-size: 15px; line-height: 1.5; color: var(--ink-soft); margin: 0; max-width: 460px; }
+.video-plan ul { list-style: none; padding: 24px 0 0; margin: 24px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; border-top: 1px solid var(--line-light); }
+.video-plan ul li { font-size: 14px; line-height: 1.5; padding-left: 28px; position: relative; font-weight: 500; }
+.video-plan ul li::before { content: ''; position: absolute; left: 0; top: 4px; width: 18px; height: 18px; border-radius: 50%; background: var(--lime); }
+.video-plan ul li::after { content: ''; position: absolute; left: 5px; top: 9px; width: 8px; height: 4px; border-left: 2px solid var(--ink); border-bottom: 2px solid var(--ink); transform: rotate(-45deg); }
+.video-plan-buy { display: flex; flex-direction: column; }
+.video-plan .tier-price { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 16px; }
+.video-plan .tier-price .num { font-weight: 900; font-size: 84px; line-height: 0.9; letter-spacing: -3.5px; }
+.video-plan .tier-price .num .currency { font-size: 42px; line-height: 1; letter-spacing: 0; vertical-align: top; margin-right: 2px; }
+.video-plan .tier-price .per { font-size: 14px; font-weight: 600; color: var(--ink-soft); padding-bottom: 8px; }
+.video-plan-lines { margin: 0 0 18px; font-size: 13.5px; color: var(--ink-soft); }
+.video-plan-lines div { display: flex; justify-content: space-between; gap: 16px; padding: 5px 0; }
+.video-plan-lines div.off { opacity: 0.45; }
+.video-plan-lines dd { margin: 0; font-weight: 700; color: var(--ink); }
+.video-plan-stepper { display: flex; align-items: center; justify-content: space-between; gap: 16px; border: 1.5px solid var(--line-light); border-radius: 14px; padding: 10px 12px 10px 16px; margin-bottom: 16px; font-size: 14px; font-weight: 700; }
+.stepper { display: flex; align-items: center; gap: 4px; }
+.stepper button { width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--line-light); font-size: 18px; font-weight: 600; line-height: 1; transition: border-color 0.2s ease; }
+.stepper button:hover:not(:disabled) { border-color: var(--ink); }
+.stepper button:disabled { opacity: 0.35; cursor: not-allowed; }
+.stepper output { min-width: 34px; text-align: center; font-size: 16px; font-weight: 800; }
+.video-plan .tier-cta { display: block; width: 100%; text-align: center; background: var(--ink); color: #fff; font-weight: 700; font-size: 14px; letter-spacing: 1.2px; text-transform: uppercase; padding: 18px 24px; border-radius: 60px; transition: transform 0.2s ease; }
+.video-plan .tier-cta:hover:not(:disabled) { transform: translateY(-2px); }
+.video-plan .tier-cta--disabled { background: transparent; color: var(--ink-soft); border: 1.5px solid var(--line-light); cursor: not-allowed; }
+.video-plan .tier-warn { margin-top: 14px; display: flex; gap: 10px; align-items: flex-start; border: 1px solid rgba(238, 64, 76, 0.55); background: rgba(238, 64, 76, 0.06); border-radius: 12px; padding: 12px 14px; font-size: 12.5px; line-height: 1.45; }
+.video-plan .tier-warn svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px; color: #ee404c; }
+.video-plan-used { margin: 12px 0 0; font-size: 12.5px; color: var(--ink-soft); text-align: center; }
 
 /* Ultimate */
 .tier.ultimate { background: var(--purple-deep); border-color: var(--purple-deep); color: #fff; }
 .tier.ultimate .tier-name, .tier.ultimate .tier-price .num { color: #fff; }
 .tier.ultimate .tier-price .per, .tier.ultimate .tier-tag { color: rgba(255, 255, 255, 0.75); }
-.tier.ultimate .video-row--included { color: #fff; border-color: rgba(255, 255, 255, 0.35); }
 .tier.ultimate ul { border-top-color: rgba(255, 255, 255, 0.25); }
 .tier.ultimate ul li { color: #fff; }
 .tier.ultimate ul li.muted { color: rgba(255, 255, 255, 0.7); }
@@ -466,5 +574,10 @@ const choose = (plan: Plan) => {
   .tier-grid { grid-template-columns: 1fr; }
   .tier { padding: 32px 26px 28px; }
   .tier .tier-price .num { font-size: 64px; }
+  .video-plan { grid-template-columns: 1fr; gap: 28px; padding: 32px 26px 28px; }
+  .video-plan-title { font-size: 32px; }
+  .video-plan ul { grid-template-columns: 1fr; }
+  .video-plan .tier-price .num { font-size: 64px; }
+  .release-notice { flex-wrap: wrap; }
 }
 </style>
