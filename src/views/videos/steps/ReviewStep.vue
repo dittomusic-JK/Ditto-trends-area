@@ -1,6 +1,6 @@
 <template>
-  <!-- Stage 5 (BA-172). Error banner, assets issues (BA-173), hero card, schedule
-       tiles, details grid and stores. No summary rail: the stage bar and the error
+  <!-- Stage 5 (BA-172). Error banner, hero card, schedule tiles, details grid and
+       stores, with assets issues (BA-173) in a right-hand column. No summary rail: the stage bar and the error
        banner already say what needs fixing, and Complete Release sits in the footer. -->
   <div>
     <!-- Error banner: names every stage with validation errors -->
@@ -14,41 +14,9 @@
       <p class="text-sm text-ditto-subtext mt-1.5">Check everything over before it goes to stores. You can still edit any stage.</p>
     </div>
 
-    <div>
+    <!-- Two columns only when the asset check found something; otherwise the review runs full width -->
+    <div :class="assetIssues.length ? 'grid lg:grid-cols-[minmax(0,1fr)_320px] gap-6 lg:gap-8 items-start' : ''">
       <div class="space-y-6 min-w-0">
-
-        <!-- Assets Issues (BA-173): unwanted elements found in the video, thumbnail or
-             artwork. A warning only, the release can still be completed. -->
-        <section v-if="assetIssues.length" class="rounded-2xl border border-[#f5c451]/70 bg-[#fdf1cc]/40 p-6" data-testid="assets-issues">
-          <div class="flex items-start gap-3.5">
-            <span class="w-9 h-9 rounded-full bg-warning text-white flex items-center justify-center flex-shrink-0">
-              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
-            </span>
-            <div class="min-w-0 flex-1">
-              <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
-                <div>
-                  <h3 class="font-satoshi font-black text-lg tracking-[-0.02em] text-ditto-text">{{ assetIssues.length }} {{ assetIssues.length === 1 ? 'Issue' : 'Issues' }} Detected</h3>
-                  <p class="text-sm text-ditto-text mt-0.5">Your assets may be rejected by some stores.</p>
-                </div>
-                <button class="px-4 py-2 rounded-full border border-gray-300 bg-white text-xs font-semibold text-ditto-text hover:border-ditto-purple hover:text-ditto-purple transition-colors flex-shrink-0" @click="$emit('goToStep', 0)">Review your uploads</button>
-              </div>
-
-              <div class="mt-4 grid gap-x-8 gap-y-4" :class="issueGroups.length > 1 ? 'sm:grid-cols-2 lg:grid-cols-3' : ''">
-                <div v-for="group in issueGroups" :key="group.asset" class="min-w-0">
-                  <p class="text-[11px] font-semibold uppercase tracking-wide text-ditto-subtext mb-1.5">{{ group.label }}</p>
-                  <ul class="space-y-1.5">
-                    <li v-for="message in group.messages" :key="message" class="flex items-start gap-2 text-sm text-ditto-text">
-                      <span class="mt-[7px] w-1.5 h-1.5 rounded-full bg-warning flex-shrink-0"></span>
-                      <span>{{ message }}</span>
-                    </li>
-                  </ul>
-                </div>
-              </div>
-
-              <p class="text-xs text-ditto-subtext mt-4 pt-4 border-t border-[#f5c451]/50">You can still complete this release. However, we recommend fixing these issues to avoid rejection.</p>
-            </div>
-          </div>
-        </section>
 
         <!-- Release hero: thumbnail, identity, schedule and details -->
         <section class="rounded-2xl border border-gray-200 p-6 lg:p-7">
@@ -156,6 +124,32 @@
         </section>
       </div>
 
+      <!-- Assets Issues (BA-173): unwanted elements found in the video, thumbnail or
+           artwork. A warning only, the release can still be completed. -->
+      <aside v-if="assetIssues.length" class="lg:sticky lg:top-24 rounded-2xl border border-[#f5c451]/70 bg-[#fdf1cc]/40 p-6" data-testid="assets-issues">
+        <div class="flex items-center gap-3">
+          <span class="w-9 h-9 rounded-full bg-warning text-white flex items-center justify-center flex-shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+          </span>
+          <h3 class="font-satoshi font-black text-lg tracking-[-0.02em] text-ditto-text">{{ assetIssues.length }} {{ assetIssues.length === 1 ? 'Issue' : 'Issues' }} Detected</h3>
+        </div>
+        <p class="text-sm text-ditto-text mt-3">Your assets may be rejected by some stores.</p>
+
+        <div class="mt-4 space-y-4">
+          <div v-for="group in issueGroups" :key="group.asset">
+            <p class="text-[11px] font-semibold uppercase tracking-wide text-ditto-subtext mb-1.5">{{ group.label }}</p>
+            <ul class="space-y-1.5">
+              <li v-for="message in group.messages" :key="message" class="flex items-start gap-2 text-sm text-ditto-text">
+                <span class="mt-[7px] w-1.5 h-1.5 rounded-full bg-warning flex-shrink-0"></span>
+                <span>{{ message }}</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <p class="text-xs text-ditto-subtext mt-5 pt-4 border-t border-[#f5c451]/50 leading-relaxed">You can still complete this release. However, we recommend fixing these issues to avoid rejection.</p>
+        <button class="mt-4 w-full px-4 py-2.5 rounded-full border border-gray-300 bg-white text-sm font-semibold text-ditto-text hover:border-ditto-purple hover:text-ditto-purple transition-colors" @click="$emit('goToStep', 0)">Review your uploads</button>
+      </aside>
     </div>
   </div>
 </template>
