@@ -2,7 +2,7 @@
   <!-- Straight port of the marketing pricing block (ditto-web PricingBlock +
        styles/homepage.css .pricing / .tier) with the live dashboard's rules
        layered on: current plan locked, downgrades gated by Plan Artists. -->
-  <div class="pricing">
+  <div class="pricing" :class="{ 'pricing--video-first': fromVideoBuilder }">
     <div class="pricing-head">
       <h1 class="h-mega">Pick your <span class="purple-deep">plan.</span></h1>
       <div class="pricing-cap">
@@ -259,8 +259,11 @@ const chooseVideo = () => {
   emit('navigate', 'we-are-live')
 }
 
+// Arriving from the video builder, the video plan is what they came to buy, so it
+// moves above the music plans. Any other way in keeps the music plans first.
+const fromVideoBuilder = computed(() => !!(session.notice || session.draft))
 const noticeEl = ref<HTMLElement | null>(null)
-onMounted(() => nextTick(() => noticeEl.value?.scrollIntoView({ block: 'start' })))
+onMounted(() => nextTick(() => { if (fromVideoBuilder.value) window.scrollTo({ top: 0 }) }))
 
 const backToRelease = () => {
   session.notice = null
@@ -437,6 +440,15 @@ const backToRelease = () => {
   color: var(--ink);
 }
 .release-notice + .video-plan { margin-top: 16px; }
+
+/* From the video builder: heading, notice, video plan, then the music plans */
+.pricing--video-first { display: flex; flex-direction: column; }
+.pricing--video-first .pricing-head { order: 0; margin-bottom: 32px; }
+.pricing--video-first .release-notice { order: 1; margin-top: 0; }
+.pricing--video-first .video-plan { order: 2; }
+.pricing--video-first .tier-grid { order: 3; margin-top: 48px; }
+.pricing--video-first .pricing-foot { order: 4; }
+.pricing--video-first .pricing-note { order: 5; }
 .release-notice svg { width: 20px; height: 20px; flex-shrink: 0; color: #d99a00; }
 .release-notice p { margin: 0; flex: 1; }
 .release-notice-back {
