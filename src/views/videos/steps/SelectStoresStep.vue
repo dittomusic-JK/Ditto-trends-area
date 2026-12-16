@@ -89,116 +89,6 @@
       </div>
     </div>
 
-    <!-- VEVO Channel Setup -->
-    <div v-if="isSelected('vevo')" class="mb-8 rounded-xl border border-ditto-purple/20 bg-ditto-purple/5 overflow-hidden">
-      <div class="p-5">
-        <div class="flex items-center gap-2 mb-1">
-          <img src="/img/vevo-icon.svg" alt="VEVO" class="w-5 h-5 object-contain" />
-          <h3 class="text-sm font-semibold text-ditto-text">VEVO Channel Setup</h3>
-          <button v-if="existingVevoChannels.length" @click="emit('manageChannels')" class="ml-auto text-xs font-medium text-ditto-purple hover:underline">Manage channels</button>
-        </div>
-        <p class="text-xs text-ditto-subtext mb-4">Create or link an existing VEVO channel.</p>
-
-        <!-- 10-day notice -->
-        <div class="mb-5 p-3 rounded-lg bg-warning/10 border border-warning/20 flex items-start gap-2">
-          <svg class="w-4 h-4 text-warning flex-shrink-0 mt-0.5" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
-          </svg>
-          <p class="text-xs text-warning leading-relaxed"><strong>Please note that your VEVO channel will take a minimum of 10 days to be setup.</strong> It may take even longer depending on VEVO current timescales.</p>
-        </div>
-
-        <!-- Has existing channel? -->
-        <div class="mb-5">
-          <p class="text-sm font-medium text-ditto-text mb-3">Do you have an existing VEVO channel?</p>
-          <div class="space-y-2">
-            <label :class="[
-              'flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-all',
-              stores.vevoHasChannel === false ? 'border-ditto-purple bg-white' : 'border-gray-200 bg-white/50 hover:border-gray-300'
-            ]">
-              <input type="radio" name="vevoHasChannel" :checked="stores.vevoHasChannel === false" @change="updateField('vevoHasChannel', false)" class="mt-0.5 accent-ditto-purple" />
-              <div>
-                <p class="text-sm text-ditto-text"><strong>No</strong> — there is no existing VEVO channel.</p>
-                <p class="text-xs text-ditto-subtext mt-0.5">We'll set one up with the channel name you choose below.</p>
-              </div>
-            </label>
-            <label :class="[
-              'flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-all',
-              stores.vevoHasChannel === true ? 'border-ditto-purple bg-white' : 'border-gray-200 bg-white/50 hover:border-gray-300'
-            ]">
-              <input type="radio" name="vevoHasChannel" :checked="stores.vevoHasChannel === true" @change="updateField('vevoHasChannel', true)" class="mt-0.5 accent-ditto-purple" />
-              <div>
-                <p class="text-sm text-ditto-text"><strong>Yes</strong> — there is an existing VEVO channel</p>
-                <p class="text-xs text-ditto-subtext mt-0.5">Whether it was set up through Ditto or elsewhere.</p>
-              </div>
-            </label>
-          </div>
-        </div>
-
-        <!-- Existing channel: pick one already set up in Ditto, or name a different one -->
-        <div v-if="stores.vevoHasChannel === true" class="mb-5">
-          <template v-if="existingVevoChannels.length">
-            <p class="text-xs font-medium text-ditto-subtext mb-2">Channels set up in Ditto</p>
-            <div class="space-y-2">
-              <div :class="['space-y-2', existingVevoChannels.length > 5 ? 'max-h-[300px] overflow-y-auto pr-1 -mr-1' : '']">
-              <label
-                v-for="ch in existingVevoChannels"
-                :key="ch.id"
-                :class="[
-                  'flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-all',
-                  !useOtherChannel && stores.vevoChannelName === ch.name ? 'border-ditto-purple bg-white' : 'border-gray-200 bg-white/50 hover:border-gray-300'
-                ]"
-              >
-                <input type="radio" name="vevoExistingChannel" :checked="!useOtherChannel && stores.vevoChannelName === ch.name" @change="pickExistingChannel(ch.name)" class="accent-ditto-purple" />
-                <div class="flex-1 min-w-0">
-                  <p class="text-sm font-medium text-ditto-text truncate">{{ ch.name }}</p>
-                  <p class="text-xs text-ditto-subtext">{{ ch.artist }}</p>
-                </div>
-                <span :class="['text-[10px] font-semibold px-2 py-0.5 rounded-full', ch.status === 'Live' ? 'bg-[#e6fbf1] text-[#0f8a4f]' : ch.status === 'Pending' ? 'bg-[#fdf1cc] text-[#92400e]' : 'bg-error/10 text-error']">{{ vevoStatusLabel[ch.status] }}</span>
-              </label>
-              </div>
-              <label :class="[
-                'flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-all',
-                useOtherChannel ? 'border-ditto-purple bg-white' : 'border-gray-200 bg-white/50 hover:border-gray-300'
-              ]">
-                <input type="radio" name="vevoExistingChannel" :checked="useOtherChannel" @change="chooseOtherChannel" class="accent-ditto-purple" />
-                <p class="text-sm text-ditto-text"><strong>A different channel</strong></p>
-              </label>
-            </div>
-          </template>
-
-          <div v-if="useOtherChannel || !existingVevoChannels.length" :class="existingVevoChannels.length ? 'mt-4' : ''">
-            <label class="block text-xs font-medium text-ditto-subtext mb-1">My VEVO channel name is:</label>
-            <input
-              :value="stores.vevoChannelName"
-              @input="updateField('vevoChannelName', ($event.target as HTMLInputElement).value)"
-              type="text"
-              placeholder="e.g. ArtistNameVEVO"
-              class="w-full px-0 py-2.5 border-0 border-b border-gray-300 text-sm text-ditto-text bg-transparent focus:outline-none focus:border-ditto-purple transition-colors"
-            />
-            <div class="mt-3 space-y-2">
-              <div class="flex items-start gap-2">
-                <svg class="w-3.5 h-3.5 text-warning flex-shrink-0 mt-0.5" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
-                </svg>
-                <p class="text-[11px] text-ditto-subtext leading-relaxed">Please enter VEVO channel names only (VEVO handles or Official Artist Channels are not accepted).</p>
-              </div>
-              <div class="flex items-start gap-2">
-                <svg class="w-3.5 h-3.5 text-warning flex-shrink-0 mt-0.5" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
-                </svg>
-                <p class="text-[11px] text-ditto-subtext leading-relaxed">Incorrect channel names can lead to your video being rejected or placed onto someone else's channel.</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Channel Details (only for NEW channel creation) -->
-        <div v-if="stores.vevoHasChannel === false" class="border-t border-ditto-purple/10 pt-5 space-y-4">
-          <VevoChannelDetails :stores="stores" @update="updateField" />
-        </div>
-      </div>
-    </div>
-
     <!-- Price Band -->
     <div class="mb-6">
       <h3 class="text-sm font-semibold text-ditto-text mb-3">How much would you like to charge?</h3>
@@ -246,16 +136,10 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import VevoChannelDetails from './VevoChannelDetails.vue'
-import { videoStores, spotifyMusicReleases, userHasSpotifyReleases, existingVevoChannels, vevoStatusLabel } from '../../../data/videoMockData'
+import { videoStores, spotifyMusicReleases, userHasSpotifyReleases } from '../../../data/videoMockData'
 
 interface StoresData {
   selected: string[]
-  vevoHasChannel: boolean | null
-  vevoChannelName: string
-  vevoBiography: string
-  vevoArtistImage: File | null
-  vevoBanner: File | null
   priceBand: 'budget' | 'mid' | 'premium'
   spotifyReleaseId: string | null
   spotifyTrackId: string | null
@@ -269,7 +153,6 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'update:stores', stores: StoresData): void
   (e: 'linkRelease'): void
-  (e: 'manageChannels'): void
 }>()
 
 const storeList = videoStores
@@ -283,11 +166,6 @@ const priceBands = [
 ]
 
 const isSelected = (id: string) => props.stores.selected.includes(id)
-
-// Existing channel: picked from the channels set up in Ditto, or typed in for "a different channel"
-const useOtherChannel = ref(false)
-const pickExistingChannel = (name: string) => { useOtherChannel.value = false; updateField('vevoChannelName', name) }
-const chooseOtherChannel = () => { useOtherChannel.value = true; updateField('vevoChannelName', '') }
 
 const isStoreDisabled = (id: string) => {
   if (id === 'spotify' && !hasSpotifyReleases) return true

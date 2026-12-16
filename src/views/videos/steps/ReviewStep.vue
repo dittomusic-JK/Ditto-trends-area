@@ -108,19 +108,6 @@
             </div>
             <p v-else class="text-sm text-[#92400e] flex items-center gap-1.5">Music release is not linked for Spotify <WarnDot tip="Music release is not linked for Spotify" /></p>
           </div>
-
-          <!-- VEVO channel: shown when VEVO is selected -->
-          <div v-if="formData.stores.selected.includes('vevo')" class="mt-5 pt-5 border-t border-gray-100">
-            <p class="text-[11px] font-semibold uppercase tracking-wide text-ditto-subtext mb-2">VEVO channel</p>
-            <div v-if="vevoChannel" class="flex items-center gap-3">
-              <span class="w-12 h-12 rounded-lg bg-ditto-light-grey flex items-center justify-center flex-shrink-0">
-                <img src="/img/vevo-icon.svg" alt="" class="w-6 h-6 object-contain" />
-              </span>
-              <p class="text-sm font-semibold text-ditto-text truncate">{{ vevoChannel.name }}</p>
-              <StatusPill :variant="vevoChannel.status === 'Live' ? 'success' : vevoChannel.status === 'Rejected' ? 'danger' : 'warning'" :label="vevoStatusLabel[vevoChannel.status]" />
-            </div>
-            <p v-else class="text-sm text-[#92400e] flex items-center gap-1.5">VEVO channel not set <WarnDot tip="VEVO channel not set" /></p>
-          </div>
         </section>
       </div>
 
@@ -156,9 +143,7 @@
 
 <script setup lang="ts">
 import { computed, defineComponent, h, onUnmounted, watch, ref } from 'vue'
-import { videoStores, spotifyMusicReleases, existingVevoChannels, vevoStatusLabel } from '../../../data/videoMockData'
-import type { VevoChannel } from '../../../data/videoMockData'
-import StatusPill from '../../../components/common/StatusPill.vue'
+import { videoStores, spotifyMusicReleases } from '../../../data/videoMockData'
 
 interface FormData {
   videoFile: File | null
@@ -211,11 +196,6 @@ interface FormData {
   }
   stores: {
     selected: string[]
-    vevoHasChannel: boolean | null
-    vevoChannelName: string
-    vevoBiography: string
-    vevoArtistImage: File | null
-    vevoBanner: File | null
     priceBand: 'budget' | 'mid' | 'premium'
     spotifyReleaseId: string | null
     spotifyTrackId: string | null
@@ -308,18 +288,6 @@ const metaItems = computed(() => {
     { label: 'Label', value: m.recordLabel, tip: '' },
     { label: 'Source', value: sourceItem.value.value, tip: sourceItem.value.tip },
   ]
-})
-
-// VEVO channel: name plus status. An existing Ditto channel carries its own
-// status. A new one, or one from outside Ditto, still has to be set up in
-// Ditto, so both start as Pending set-up.
-const vevoChannel = computed<{ name: string; status: VevoChannel['status'] } | null>(() => {
-  const st = props.formData.stores
-  const name = st.vevoChannelName.trim()
-  if (st.vevoHasChannel === null || !name) return null
-  if (st.vevoHasChannel === false) return { name: name.replace(/vevo$/i, '') + 'VEVO', status: 'Pending' }
-  const known = existingVevoChannels.find(c => c.name === name)
-  return { name, status: known ? known.status : 'Pending' }
 })
 
 const artistNames = computed(() => {

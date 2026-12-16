@@ -105,7 +105,6 @@
         v-model:stores="formData.stores"
         :is-lyric-video="formData.metadata.isLyricVideo"
         @link-release="handleLinkReleaseRedirect"
-        @manage-channels="$emit('manage-channels')"
       />
 
       <!-- Step 4: Schedule -->
@@ -206,15 +205,10 @@ import ReviewStep from './steps/ReviewStep.vue'
 
 const props = defineProps<{
   initialTitle: string
-  /** Open on a given step (the VEVO channels catalogue lands on Select Stores) */
-  startStep?: number
-  /** Store to tick on open, e.g. 'vevo' from "Create a channel" */
-  preselectStore?: string
 }>()
 
 const emit = defineEmits<{
   (e: 'back'): void
-  (e: 'manage-channels'): void
   (e: 'navigate', section: string): void
 }>()
 
@@ -223,7 +217,7 @@ const parked = videoBuilderSession.resume ? videoBuilderSession.draft : null
 videoBuilderSession.draft = null
 videoBuilderSession.resume = false
 
-const currentStep = ref(parked?.step ?? props.startStep ?? 0)
+const currentStep = ref(parked?.step ?? 0)
 
 // Steps the user has moved on from — required errors only show after that
 // (fields validate on leaving, not while the step is first being filled in).
@@ -305,11 +299,6 @@ const freshForm = reactive({
   },
   stores: {
     selected: [] as string[],
-    vevoHasChannel: null as boolean | null,
-    vevoChannelName: '',
-    vevoBiography: '',
-    vevoArtistImage: null as File | null,
-    vevoBanner: null as File | null,
     priceBand: 'mid' as 'budget' | 'mid' | 'premium',
     spotifyReleaseId: null as string | null,
     spotifyTrackId: null as string | null,
@@ -351,15 +340,7 @@ const validateStep = (stepIndex: number): boolean => {
       if (formData.stores.selected.length === 0) return false
       // Spotify needs a linked music release (linked on the Details step)
       if (formData.stores.selected.includes('spotify') && !(formData.stores.spotifyReleaseId && formData.stores.spotifyTrackId)) return false
-      // VEVO: an existing channel needs its name; a new one needs an alphanumeric
-      // channel name that stays within 20 characters once "VEVO" is appended
-      if (!formData.stores.selected.includes('vevo')) return true
-      const st = formData.stores
-      if (st.vevoHasChannel === null) return false
-      const name = st.vevoChannelName.trim()
-      if (st.vevoHasChannel === true) return name.length > 0
-      if (!/^[A-Za-z0-9]+$/.test(name)) return false
-      return (name.replace(/vevo$/i, '') + 'VEVO').length <= 20
+      return true
     }
     case 3:
       return formData.schedule.releaseDate !== null
@@ -402,10 +383,6 @@ const getStepNumberClasses = (index: number): string => {
 }
 
 const canGoBack = computed(() => currentStep.value > 0)
-
-if (props.preselectStore && !formData.stores.selected.includes(props.preselectStore)) {
-  formData.stores.selected.push(props.preselectStore)
-}
 
 const navigateToStep = (index: number) => {
   visitedSteps.add(currentStep.value)

@@ -149,7 +149,7 @@ export const ultimatePlan: Plan = {
     featuresIntro: 'Everything in Pro, plus:',
     features: [
       'Unlimited video distribution',
-      'Spotify, Apple Music, VEVO, TIDAL & Amazon',
+      'Spotify, Apple Music, TIDAL & Amazon',
       'Chart registration on every release',
       'Pre-release downloads on every release',
       `Priority Distro at member rate (£${PRIORITY_MEMBER_PRICE})`,

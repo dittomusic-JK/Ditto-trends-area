@@ -10,7 +10,7 @@
       <p class="relative text-xs text-white/70">£{{ price }}/year · renews {{ accountPlan.videoRenewsOn }}</p>
     </div>
     <div class="min-w-0">
-      <p class="text-[15px] text-ditto-text leading-relaxed">Unlimited video releases for {{ accountPlan.videoSeats }} {{ accountPlan.videoSeats === 1 ? 'artist' : 'artists' }} on Spotify, Apple Music, VEVO, TIDAL and Amazon Music.</p>
+      <p class="text-[15px] text-ditto-text leading-relaxed">Unlimited video releases for {{ accountPlan.videoSeats }} {{ accountPlan.videoSeats === 1 ? 'artist' : 'artists' }} on Spotify, Apple Music, TIDAL and Amazon Music.</p>
 
       <dl class="mt-4 text-sm divide-y divide-gray-100 border-y border-gray-100">
         <div class="flex items-center justify-between gap-4 py-2.5">

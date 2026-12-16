@@ -20,23 +20,12 @@
         </button>
       </div>
 
-      <!-- VEVO channels catalogue entry + lyric video nudge -->
+      <!-- Lyric video nudge -->
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
-      <button
-        @click="openChannels"
-        class="w-full sm:w-auto flex items-center gap-3 px-4 py-3 rounded-2xl border border-gray-200 hover:border-ditto-purple hover:bg-ditto-light-grey/60 transition-colors text-left group"
-      >
-        <img src="/img/vevo-icon.svg" alt="" class="w-6 h-6 object-contain flex-shrink-0" />
-        <span class="flex-1 min-w-0">
-          <span class="block text-sm font-semibold text-ditto-text">VEVO channels</span>
-          <span class="block text-xs text-ditto-subtext"><template v-if="vevoChannels.length">{{ vevoChannels.length }} {{ vevoChannels.length === 1 ? 'channel' : 'channels' }}<template v-if="pendingChannels"> · {{ pendingChannels }} pending set-up</template> · Edit or remove</template><template v-else>None yet · Set one up with your first video</template></span>
-        </span>
-        <svg class="w-4 h-4 text-ditto-subtext group-hover:text-ditto-purple flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-      </button>
       <!-- Not got a video yet? The site's Lyric Video Maker makes one from a released track -->
       <a
         href="https://dittomusic.com/en/tools/lyric-video" target="_blank" rel="noopener"
-        class="w-full sm:w-auto sm:ml-auto flex items-center gap-3 px-4 py-3 rounded-2xl border border-dashed border-ditto-purple/40 bg-[#faf9ff] hover:border-ditto-purple hover:bg-[#f6f3ff] transition-colors text-left group"
+        class="w-full sm:w-auto flex items-center gap-3 px-4 py-3 rounded-2xl border border-dashed border-ditto-purple/40 bg-[#faf9ff] hover:border-ditto-purple hover:bg-[#f6f3ff] transition-colors text-left group"
       >
         <img src="/img/products/lyric-video.svg" alt="" class="w-7 h-7 object-contain flex-shrink-0" />
         <span class="flex-1 min-w-0">
@@ -107,7 +96,7 @@
           <img src="/img/products/music-video-distro-new.svg" alt="" class="w-12 h-12 group-hover:scale-105 transition-transform" />
           <span class="text-center">
             <span class="block text-sm font-bold text-ditto-text">New video</span>
-            <span class="block text-xs text-ditto-subtext mt-1">Get your videos on VEVO &amp; more</span>
+            <span class="block text-xs text-ditto-subtext mt-1">Get your videos on Apple Music, TIDAL &amp; more</span>
           </span>
         </button>
         <div v-for="n in 5" :key="'ghost-vid-' + n" :style="{ opacity: Math.max(0, 1 - n * 0.2) }">
@@ -231,17 +220,8 @@
   <VideoBuilder
     v-else-if="currentView === 'builder'"
     :initial-title="builderTitle"
-    :start-step="builderStartStep"
-    :preselect-store="builderPreselectStore"
     @back="currentView = 'list'"
-    @manage-channels="openChannels"
     @navigate="emit('navigate', $event)"
-  />
-  <VevoChannelsView
-    v-else-if="currentView === 'channels'"
-    @back="currentView = 'list'"
-    @create-channel="createChannel"
-    @open-video="openVideo"
   />
 </template>
 
@@ -257,21 +237,17 @@ import CreateReleaseModal from '../music/builder/CreateMusicReleaseModal.vue'
 import GlobalSearch from '../../components/layout/GlobalSearch.vue'
 import VideoBuilder from './VideoBuilder.vue'
 import VideoDetailView from './VideoDetailView.vue'
-import VevoChannelsView from './VevoChannelsView.vue'
-import { videoReleases, existingVevoChannels } from '../../data/videoMockData'
+import { videoReleases } from '../../data/videoMockData'
 import type { VideoRelease } from '../../data/videoMockData'
 import { useDemoUser } from '../../composables/useDemoUser'
 import { videoBuilderSession } from '../../data/videoBuilderSession'
 
 const props = defineProps<{
   autoOpenCreate?: boolean
-  /** Top-nav Videos dropdown: land on the channels catalogue */
-  openView?: 'channels' | null
 }>()
 
 const emit = defineEmits<{
   (e: 'create-consumed'): void
-  (e: 'view-consumed'): void
   (e: 'view-analytics', video: VideoRelease): void
   (e: 'open-subscriptions'): void
   (e: 'navigate', section: string): void
@@ -287,26 +263,8 @@ const searchQuery = ref('')
 const activeStatus = ref('all')
 const showCreateModal = ref(false)
 // "Back to release" from the subscription or We are live screens reopens the parked release
-const currentView = ref<'list' | 'builder' | 'detail' | 'channels'>(videoBuilderSession.resume && videoBuilderSession.draft ? 'builder' : 'list')
+const currentView = ref<'list' | 'builder' | 'detail'>(videoBuilderSession.resume && videoBuilderSession.draft ? 'builder' : 'list')
 
-// VEVO channels catalogue (edit / delete), shared with the builder's channel picker
-const vevoChannels = existingVevoChannels
-const pendingChannels = computed(() => vevoChannels.filter(c => c.status === 'Pending').length)
-const openChannels = () => { currentView.value = 'channels' }
-watch(() => props.openView, (v) => {
-  if (!v) return
-  currentView.value = v
-  emit('view-consumed')
-}, { immediate: true })
-// "Create a channel" lands in the builder's Select Stores step with VEVO pre-selected
-const builderStartStep = ref(0)
-const builderPreselectStore = ref('')
-const createChannel = () => {
-  builderTitle.value = ''
-  builderStartStep.value = 2
-  builderPreselectStore.value = 'vevo'
-  currentView.value = 'builder'
-}
 const openedVideo = ref<VideoRelease | null>(null)
 
 // Finished videos open the detail area; drafts go back into the builder
@@ -337,8 +295,6 @@ const deleteVideo = (video: VideoRelease) => {
 
 const editVideo = (video: VideoRelease) => {
   builderTitle.value = displayTitle(video.title)
-  builderStartStep.value = 0
-  builderPreselectStore.value = ''
   currentView.value = 'builder'
 }
 
@@ -370,8 +326,6 @@ const formatViews = (views: number): string => {
 const handleCreateVideo = (title: string) => {
   showCreateModal.value = false
   builderTitle.value = title
-  builderStartStep.value = 0
-  builderPreselectStore.value = ''
   currentView.value = 'builder'
 }
 

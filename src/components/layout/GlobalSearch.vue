@@ -145,7 +145,7 @@ const pages: PageEntry[] = [
   { label: 'Your Releases', icon: '/img/products/catalogue.svg', section: 'music', keywords: 'music releases catalog albums singles eps' },
   { label: 'New release', icon: '/img/products/distro.svg', section: 'music-builder', keywords: 'create upload distribute new release builder' },
   { label: 'Your Artists', icon: '/img/products/artists.svg', section: 'artists', keywords: 'artists profiles roster contracts' },
-  { label: 'My Videos', icon: '/img/products/music-video-distro.svg', section: 'videos', keywords: 'videos vevo music video' },
+  { label: 'My Videos', icon: '/img/products/music-video-distro.svg', section: 'videos', keywords: 'videos music video' },
   { label: 'Royalties & Sales', icon: '/img/products/royalties.svg', section: 'royalties', keywords: 'royalties sales earnings money income streams revenue' },
   { label: 'Collaborations', icon: '/img/products/splits.svg', section: 'royalties', royaltiesSection: 'collaborations', keywords: 'collaborations splits share royalties' },
   { label: 'Reports', icon: '/img/products/reports.svg', section: 'royalties', royaltiesSection: 'reports', keywords: 'reports statements csv royalties' },

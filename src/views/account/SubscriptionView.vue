@@ -86,8 +86,7 @@
         <p class="tier-tag">A separate subscription for video distribution. It sits beside your music plan and has its own Plan Artists.</p>
         <ul>
           <li>Unlimited video releases for your video Plan Artists</li>
-          <li>Spotify, Apple Music, VEVO, TIDAL and Amazon Music</li>
-          <li>VEVO channel set-up included</li>
+          <li>Spotify, Apple Music, TIDAL and Amazon Music</li>
           <li>Video analytics alongside your music</li>
         </ul>
       </div>
