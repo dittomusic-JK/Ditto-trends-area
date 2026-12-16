@@ -3,37 +3,35 @@
     <GlobalSearch />
     <div class="px-4 sm:px-6 lg:px-16 pt-4 sm:pt-6 lg:pt-8">
       <!-- Welcome Header -->
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+      <!-- Side nav: the search bar sits top right, so the actions drop under the title, one at each end -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6" :class="navStyle === 'side' ? 'md:flex-col md:items-start' : ''">
         <h1 class="font-satoshi font-black text-xl sm:text-3xl lg:text-[42px] tracking-[-0.03em] text-ditto-text">
           <img src="/img/products/music-video-distro.svg" alt="" class="h-8 sm:h-10 lg:h-12 w-auto inline-block align-middle mr-2 sm:mr-3 -mt-1" />My Videos
         </h1>
-        <button
-          @click="startCreate"
-          class="flex items-center gap-2 px-5 py-2.5 text-white text-sm font-medium rounded-full hover:opacity-90 transition-all hover:shadow-lg hover:shadow-ditto-purple/30 flex-shrink-0"
-          :class="navStyle === 'side' ? 'lg:mr-[24.75rem]' : ''"
-          style="background: linear-gradient(135deg, #5f1fff, #8640f4, #a855f7)"
-        >
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>
-          </svg>
-          Create Video
-        </button>
-      </div>
-
-      <!-- Lyric video nudge -->
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
-      <!-- Not got a video yet? The site's Lyric Video Maker makes one from a released track -->
-      <a
-        href="https://dittomusic.com/en/tools/lyric-video" target="_blank" rel="noopener"
-        class="w-full sm:w-auto flex items-center gap-3 px-4 py-3 rounded-2xl border border-dashed border-ditto-purple/40 bg-[#faf9ff] hover:border-ditto-purple hover:bg-[#f6f3ff] transition-colors text-left group"
-      >
-        <img src="/img/products/lyric-video.svg" alt="" class="w-7 h-7 object-contain flex-shrink-0" />
-        <span class="flex-1 min-w-0">
-          <span class="block text-sm font-semibold text-ditto-text">Not got a video yet?</span>
-          <span class="block text-xs text-ditto-subtext">Try our Lyric Video Maker.</span>
-        </span>
-        <svg class="w-4 h-4 text-ditto-subtext group-hover:text-ditto-purple flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg>
-      </a>
+        <div class="flex flex-col-reverse sm:flex-row sm:items-center gap-3" :class="navStyle === 'side' ? 'md:w-full md:justify-between' : ''">
+          <!-- Not got a video yet? The site's Lyric Video Maker makes one from a released track -->
+          <a
+            href="https://dittomusic.com/en/tools/lyric-video" target="_blank" rel="noopener"
+            class="w-full sm:w-auto flex-shrink-0 flex items-center gap-3 px-4 py-2 rounded-2xl border border-dashed border-ditto-purple/40 bg-[#faf9ff] hover:border-ditto-purple hover:bg-[#f6f3ff] transition-colors text-left group"
+          >
+            <img src="/img/products/lyric-video.svg" alt="" class="w-7 h-7 object-contain flex-shrink-0" />
+            <span class="flex-1 min-w-0">
+              <span class="block text-sm font-semibold text-ditto-text">Not got a video yet?</span>
+              <span class="block text-xs text-ditto-subtext">Try our Lyric Video Maker.</span>
+            </span>
+            <svg class="w-4 h-4 text-ditto-subtext group-hover:text-ditto-purple flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg>
+          </a>
+          <button
+            @click="startCreate"
+            class="flex items-center justify-center gap-2 px-5 py-2.5 text-white text-sm font-medium rounded-full hover:opacity-90 transition-all hover:shadow-lg hover:shadow-ditto-purple/30 flex-shrink-0"
+            style="background: linear-gradient(135deg, #5f1fff, #8640f4, #a855f7)"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>
+            </svg>
+            Create Video Release
+          </button>
+        </div>
       </div>
 
       <!-- Snapshot Analytics -->
@@ -95,7 +93,7 @@
         >
           <img src="/img/products/music-video-distro-new.svg" alt="" class="w-12 h-12 group-hover:scale-105 transition-transform" />
           <span class="text-center">
-            <span class="block text-sm font-bold text-ditto-text">New video</span>
+            <span class="block text-sm font-bold text-ditto-text">New video release</span>
             <span class="block text-xs text-ditto-subtext mt-1">Get your videos on Apple Music, TIDAL &amp; more</span>
           </span>
         </button>
@@ -183,7 +181,7 @@
 
     <div class="h-8"></div>
 
-    <!-- Create Video Modal -->
+    <!-- Create Video Release Modal -->
     <CreateReleaseModal
       v-if="showCreateModal"
       heading="Create a New Video Release"
