@@ -21,7 +21,7 @@
             >
               {{ artist.initials.charAt(0) }}
             </div>
-            <span v-if="showPlanLabel(artist.id)" class="absolute -bottom-1 left-1/2 -translate-x-1/2 bg-[#2680eb] text-white text-[10px] font-medium leading-none px-2 py-1 rounded-sm">Plan</span>
+            <span v-if="showPlanLabel(artist.id)" class="absolute -bottom-1 left-1/2 -translate-x-1/2 text-[10px] font-medium leading-none py-1 rounded-sm whitespace-nowrap" :class="isVideo ? 'px-1 tracking-[-0.01em] bg-[#8640f4] text-white' : 'px-2 bg-[#2680eb] text-white'">{{ planLabel }}</span>
             <button
               v-if="!isVideo || artists.primary.length > 1"
               @click="removeArtist('primary', artist.id)"
@@ -82,7 +82,7 @@
               >
                 {{ artist.initials.charAt(0) }}
               </div>
-              <span v-if="showPlanLabel(artist.id)" class="absolute -bottom-1 left-1/2 -translate-x-1/2 bg-[#2680eb] text-white text-[10px] font-medium leading-none px-2 py-1 rounded-sm">Plan</span>
+              <span v-if="showPlanLabel(artist.id)" class="absolute -bottom-1 left-1/2 -translate-x-1/2 text-[10px] font-medium leading-none py-1 rounded-sm whitespace-nowrap" :class="isVideo ? 'px-1 tracking-[-0.01em] bg-[#8640f4] text-white' : 'px-2 bg-[#2680eb] text-white'">{{ planLabel }}</span>
               <button
                 @click="removeArtist('featured', artist.id)"
                 class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-white border border-gray-200 shadow-sm flex items-center justify-center text-ditto-subtext hover:text-error opacity-0 group-hover:opacity-100 transition-opacity"
@@ -141,7 +141,7 @@
               >
                 {{ artist.initials.charAt(0) }}
               </div>
-              <span v-if="showPlanLabel(artist.id)" class="absolute -bottom-1 left-1/2 -translate-x-1/2 bg-[#2680eb] text-white text-[10px] font-medium leading-none px-2 py-1 rounded-sm">Plan</span>
+              <span v-if="showPlanLabel(artist.id)" class="absolute -bottom-1 left-1/2 -translate-x-1/2 text-[10px] font-medium leading-none py-1 rounded-sm whitespace-nowrap" :class="isVideo ? 'px-1 tracking-[-0.01em] bg-[#8640f4] text-white' : 'px-2 bg-[#2680eb] text-white'">{{ planLabel }}</span>
               <button
                 @click="removeArtist('remixer', artist.id)"
                 class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-white border border-gray-200 shadow-sm flex items-center justify-center text-ditto-subtext hover:text-error opacity-0 group-hover:opacity-100 transition-opacity"
@@ -250,8 +250,9 @@
               <!-- Plan label: video Plan (or pre-plan) Artists in the video builder, music ones in the music builder -->
               <span
                 v-if="showPlanLabelInModal(artist.id)"
-                class="absolute -bottom-1 left-1/2 -translate-x-1/2 bg-[#2680eb] text-white text-[10px] font-medium leading-none px-2.5 py-1 rounded-sm"
-              >Plan</span>
+                class="absolute -bottom-1 left-1/2 -translate-x-1/2 text-[10px] font-medium leading-none px-2.5 py-1 rounded-sm whitespace-nowrap"
+                :class="isVideo ? 'bg-[#8640f4] text-white' : 'bg-[#2680eb] text-white'"
+              >{{ planLabel }}</span>
               <!-- Selected: its place in the order -->
               <span
                 v-if="isArtistSelected(artist.id)"
@@ -527,6 +528,8 @@ const isPlanArtist = (id: string, prePlan: string[] = props.artists.prePlanIds ?
     ? isVideoPlanArtist(id) || prePlan.includes(id)
     : !!allArtists.value.find(a => a.id === id)?.plan
 // Ditto+ RLS: pre-plan is kept in the background only, no label
+// The two plans never cross over, so the video builder names its own
+const planLabel = computed(() => (isVideo.value ? 'Video Plan' : 'Plan'))
 const showPlanLabel = (id: string) => isPlanArtist(id) && !(isVideo.value && videoUserMode() === 'rls')
 const showPlanLabelInModal = (id: string) => isPlanArtist(id, tempPrePlan.value) && !(isVideo.value && videoUserMode() === 'rls')
 const selectionOrder = (id: string) => tempSelection.value.findIndex(a => a.id === id) + 1
